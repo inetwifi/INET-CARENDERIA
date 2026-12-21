@@ -145,7 +145,7 @@ app.get("/api/owner/security/failed-pin-locations", auth, allow("owner"), async 
     const result = await pool.query(
       `SELECT id,ip_address,metadata,created_at
        FROM security_audit
-       WHERE event_type='login_mfa_failed_location'
+       WHERE event_type='login_pin_failed_location'
          AND metadata ? 'geo_latitude'
          AND metadata ? 'geo_longitude'
        ORDER BY created_at DESC
