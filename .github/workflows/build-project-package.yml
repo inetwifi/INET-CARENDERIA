@@ -1,0 +1,52 @@
+name: Build INET CARENDERIA Project ZIP
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'CHATGPT-START-HERE.md'
+      - 'MASTER-PROJECT-HANDOFF.md'
+      - 'AUTH-RECOVERY-IMPLEMENTATION.md'
+      - 'PROJECT-PACKAGE-MANIFEST.md'
+      - 'index.html'
+      - 'manifest.webmanifest'
+      - 'sw.js'
+      - '.github/workflows/build-project-package.yml'
+      - '**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Build safe project ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          zip -r dist/INET-CARENDERIA-MASTER-PACKAGE.zip . \
+            -x '.git/*' \
+               '*/.git/*' \
+               'node_modules/*' \
+               '*/node_modules/*' \
+               '.env' '.env.*' '*/.env' '*/.env.*' \
+               '*.pem' '*.key' '*.p12' '*.pfx' \
+               '*.dump' '*.sql.gz' '*.sqlite' '*.db' \
+               'dist/*' \
+               '.DS_Store' '*/.DS_Store' \
+               '*/cache/*' '*/.cache/*'
+          unzip -l dist/INET-CARENDERIA-MASTER-PACKAGE.zip
+
+      - name: Upload ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: INET-CARENDERIA-MASTER-PACKAGE
+          path: dist/INET-CARENDERIA-MASTER-PACKAGE.zip
+          if-no-files-found: error
+          retention-days: 90
