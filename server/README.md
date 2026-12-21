@@ -21,12 +21,12 @@ Implemented in this foundation:
 - HttpOnly, Secure-in-production, SameSite=Strict cookies.
 - CSRF token check on logout.
 - Login rate limiting, parameterized SQL, security audit events.
-- Owner-only API routes for user listing and audit events.
+- Owner-only API routes for user listing, audit events, Admin/Staff creation, role changes, account enable/disable, and password/PIN resets. Credential changes and account deactivation revoke existing sessions.
 - AES-256-GCM decryption support for MFA TOTP secrets; the encryption key stays in server environment configuration.
 
 Not yet production-complete:
 - MFA enrollment/verification setup flow and encrypted TOTP provisioning tool.
-- Owner-managed user creation, role changes, password reset, session revocation UI.
+- Owner-managed user interface for account creation, role changes, password/PIN reset, and session management (backend endpoints are present; UI is not yet built).
 - Business data API and migration from the existing localStorage app.
 - Automated backup/restore, provider-switch workflow, monitoring and alert delivery.
 - Automated security tests, dependency lockfile, deployment pipeline, and independent security review.
