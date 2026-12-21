@@ -127,6 +127,35 @@ app.get("/api/owner/security/audit", auth, allow("owner"), async (_req,res,next)
     res.json({ events:result.rows });
   } catch(e) { next(e); }
 });
+app.get("/api/owner/security/failed-pin-locations", auth, allow("owner"), async (_req,res,next) => {
+  try {
+    const result = await pool.query(
+      `SELECT id,ip_address,metadata,created_at
+       FROM security_audit
+       WHERE event_type='login_mfa_failed_location'
+         AND metadata ? 'geo_latitude'
+         AND metadata ? 'geo_longitude'
+       ORDER BY created_at DESC
+       LIMIT 100`
+    );
+    const events = result.rows.map((row) => ({
+      id: row.id,
+      ip: row.ip_address,
+      city: row.metadata.geo_city || null,
+      region: row.metadata.geo_region || null,
+      country: row.metadata.geo_country || null,
+      latitude: row.metadata.geo_latitude,
+      longitude: row.metadata.geo_longitude,
+      accuracyRadiusKm: row.metadata.geo_accuracy_radius_km,
+      provider: row.metadata.geo_provider,
+      createdAt: row.created_at
+    }));
+    res.json({
+      warning: "Approximate IP network location only; not a person's precise location.",
+      events
+    });
+  } catch(e) { next(e); }
+});
 app.get("/api/owner/security/users", auth, allow("owner"), async (_req,res,next) => {
   try {
     const result = await pool.query("SELECT id,username,role,is_active,totp_enabled,created_at FROM app_users ORDER BY created_at");
