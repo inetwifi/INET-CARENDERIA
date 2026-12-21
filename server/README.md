@@ -51,3 +51,9 @@ Do not expose this API publicly or move real business data until the remaining i
 - If the database is missing, the IP is private/reserved, or no location is available, authentication still proceeds through the normal failure path and the location is shown as unavailable. Geolocation is best-effort and must never be used as proof of identity.
 - IP geolocation may point to an ISP gateway, mobile-network region, VPN, or proxy rather than the user. Always display the accuracy radius and the estimate warning.
 - This feature is optional and does not send IP addresses to a third-party geolocation API. The local database is not included in the repository.
+
+## Owner Security Map page
+- `security.html` is a standalone Owner security view. It reads only from the Owner-protected `GET /api/owner/security/failed-pin-locations` endpoint and renders approximate markers and accuracy-radius circles.
+- The page does not authenticate users itself and does not contain API credentials. It requires a valid Owner session cookie already issued by the backend.
+- Deploy the page and API behind the same HTTPS origin (for example, a reverse proxy serving the static page and forwarding `/api/*` to the Node service). The session cookie is HttpOnly and SameSite=Strict; a GitHub Pages page calling a separate API host will not reliably send that cookie. Do not weaken cookie policy just to make cross-site hosting work.
+- The current GitHub Pages site is not connected to this backend. Do not expect the map to work until the backend is deployed and the page is served under the same origin. The map uses public OpenStreetMap tiles and Leaflet from a CDN; map-tile/CDN requests disclose the map viewport to those providers.
