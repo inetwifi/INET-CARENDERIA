@@ -46,7 +46,7 @@ Do not expose this API publicly or move real business data until the remaining i
 ## Approximate IP location for failed second-factor attempts
 - Optional offline lookup uses a locally hosted MaxMind GeoLite2 City database. Set GEOIP_DATABASE_PATH on the server after downloading the database under MaxMind's current free-account and license terms.
 - The database file is not committed to Git and must be stored outside public/static folders. Keep it updated according to the provider's license and update guidance.
-- Failed second-factor events record the estimated country/region/city, coordinates, accuracy radius, and provider in the Owner-only security audit metadata when available.
+- Failed second-factor events record the estimated country/region/city, coordinates, accuracy radius, and provider in the Owner-only security audit metadata when available. The Owner-only API endpoint is GET /api/owner/security/failed-pin-locations; the current static frontend does not yet render this data as an interactive dashboard map.
 - The Owner SMS alert includes the estimate, accuracy radius, and a Google Maps link to the approximate map center. It does not claim to identify a person or street address.
 - If the database is missing, the IP is private/reserved, or no location is available, authentication still proceeds through the normal failure path and the location is shown as unavailable. Geolocation is best-effort and must never be used as proof of identity.
 - IP geolocation may point to an ISP gateway, mobile-network region, VPN, or proxy rather than the user. Always display the accuracy radius and the estimate warning.
