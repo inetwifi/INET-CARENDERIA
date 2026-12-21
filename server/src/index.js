@@ -16,7 +16,7 @@ if (production && (!process.env.APP_ORIGIN || !process.env.SESSION_PEPPER || pro
 }
 if (process.env.TRUST_PROXY === "1") app.set("trust proxy", 1);
 app.disable("x-powered-by");
-app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false }));
+app.use(helmet({ crossOriginEmbedderPolicy: false }));
 app.use(cors({ origin: process.env.APP_ORIGIN || "http://localhost:5173", credentials: true, methods: ["GET","POST"], allowedHeaders: ["Content-Type","X-CSRF-Token"] }));
 app.use(express.json({ limit: "20kb", type: "application/json" }));
 
