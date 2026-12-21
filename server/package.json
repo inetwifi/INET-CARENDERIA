@@ -18,6 +18,8 @@
     "express": "^4.21.2",
     "express-rate-limit": "^7.5.0",
     "helmet": "^8.0.0",
+    "ipaddr.js": "^2.2.0",
+    "maxmind": "^4.3.24",
     "otplib": "^12.0.1",
     "pg": "^8.13.1",
     "zod": "^3.24.1"
