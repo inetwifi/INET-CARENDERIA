@@ -8,6 +8,7 @@ import { authenticator } from "otplib";
 import { pool } from "./db.js";
 import { randomToken, tokenHash, safeEqual, cookieOptions, decryptTotpSecret } from "./security.js";
 import { sendOwnerPinAlert } from "./alerts.js";
+import { lookupIpLocation } from "./geoip.js";
 
 const app = express();
 const port = Number(process.env.PORT || 8080);
@@ -76,11 +77,23 @@ app.post("/api/auth/login", loginLimiter, async (req,res,next) => {
           ip: req.ip,
           user_agent: String(req.get("user-agent") || "").slice(0, 300)
         });
+        const geo = await lookupIpLocation(req.ip);
+        const geoMetadata = geo ? {
+          geo_country: geo.country || null,
+          geo_region: geo.region || null,
+          geo_city: geo.city || null,
+          geo_latitude: geo.latitude ?? null,
+          geo_longitude: geo.longitude ?? null,
+          geo_accuracy_radius_km: geo.accuracyRadiusKm ?? null,
+          geo_provider: geo.provider
+        } : { geo_status: "unavailable_or_private_ip" };
+        await audit(req, user.id, "login_mfa_failed_location", geoMetadata);
         try {
           const alert = await sendOwnerPinAlert({
             username,
             ip: req.ip,
-            userAgent: req.get("user-agent") || "unknown"
+            userAgent: req.get("user-agent") || "unknown",
+            geo
           });
           if (alert.sent) await audit(req, user.id, "owner_sms_security_alert_sent");
           else if (alert.reason === "not_configured") await audit(req, user.id, "owner_sms_alert_not_configured");
