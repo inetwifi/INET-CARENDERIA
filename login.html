@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="fil">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light"><title>INET CARENDERIA — Secure Login</title>
+<style>
+:root{--green:#07552f;--green2:#087a39;--bg:#f3f7f3;--ink:#17251c;--muted:#6a776e;--line:#dce7de;--red:#b42318}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:linear-gradient(150deg,#edf5ed,#f8faf8 55%,#e7f1e8);font:15px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);display:grid;place-items:center;padding:16px}
+.shell{width:min(100%,410px)}.brand{text-align:center;margin-bottom:17px}.logo{width:76px;height:76px;border-radius:22px;background:linear-gradient(145deg,#07552f,#0b8c48);color:white;display:grid;place-items:center;margin:0 auto 10px;box-shadow:0 9px 24px #07552f30;font-size:25px;font-weight:900;letter-spacing:-1px}.brand h1{font-size:23px;color:var(--green);margin:0}.brand p{margin:4px 0;color:var(--muted);font-size:12px}
+.card{background:#fff;border:1px solid var(--line);border-radius:19px;padding:20px;box-shadow:0 10px 30px #173b2010}.step{display:none}.step.active{display:block}.card h2{font-size:18px;margin:0 0 5px}.hint{font-size:12px;color:var(--muted);margin:0 0 17px}
+label{display:block;font-size:12px;font-weight:700;margin:12px 0 5px}input{width:100%;border:1px solid #d4dfd6;border-radius:11px;padding:13px;font:inherit;outline:none;background:#fff}input:focus{border-color:var(--green2);box-shadow:0 0 0 3px #087a3918}
+button{width:100%;border:0;border-radius:11px;background:var(--green2);color:white;padding:13px;font-weight:800;font-size:14px;margin-top:15px}button:disabled{opacity:.55}
+.pin{font-size:25px;letter-spacing:9px;text-align:center;font-weight:800}.error{min-height:18px;color:var(--red);font-size:12px;margin-top:9px}
+.loading{display:none;text-align:center;padding:25px 12px}.loading.active{display:block}.spinner{width:58px;height:58px;border:5px solid #dcebe0;border-top-color:var(--green2);border-right-color:var(--green2);border-radius:50%;margin:0 auto 15px;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}.load-title{font-weight:800;color:var(--green);font-size:15px}.percent{font-size:27px;font-weight:900;color:var(--green);margin:9px 0}.track{height:9px;background:#e7eee8;border-radius:20px;overflow:hidden}.bar{height:100%;width:0;background:linear-gradient(90deg,#087a39,#35b76a);border-radius:20px;transition:width .18s}
+.footer{text-align:center;color:#839087;font-size:10px;margin:14px 0}.lock{font-size:11px;color:var(--muted);text-align:center;margin-top:12px}
+@media(max-width:380px){.card{padding:16px}.brand h1{font-size:21px}}
+</style>
+</head>
+<body>
+<main class="shell">
+<div class="brand"><div class="logo" aria-label="INET WIFI logo">INET<br>WIFI</div><h1>INET CARENDERIA</h1><p>SECURE OWNER & STAFF PORTAL</p></div>
+<section class="card">
+<div id="credentials" class="step active">
+<h2>My User & Security</h2><p class="hint">Mag-login gamit ang iyong username at password.</p>
+<form id="loginForm">
+<label for="username">Username</label><input id="username" name="username" autocomplete="username" maxlength="80" required>
+<label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" maxlength="256" required>
+<button id="loginButton" type="submit">LOGIN</button>
+</form><div id="loginError" class="error" role="alert"></div>
+</div>
+<div id="pinStep" class="step">
+<h2>Security PIN</h2><p class="hint">Ilagay ang iyong eksaktong 6-digit PIN para makapasok sa main dashboard.</p>
+<form id="pinForm">
+<label for="pin">6-Digit PIN</label><input id="pin" class="pin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required>
+<button id="pinButton" type="submit">VERIFY PIN</button>
+</form><div id="pinError" class="error" role="alert"></div>
+</div>
+<div id="loading" class="loading" aria-live="polite">
+<div class="spinner"></div><div class="load-title" id="loadTitle">INET WIFI SECURE LOGIN</div>
+<div class="percent" id="percent">0%</div><div class="track"><div class="bar" id="bar"></div></div>
+<p class="hint" id="loadMessage" style="margin:12px 0 0">Sinusuri ang account...</p>
+</div>
+<div class="lock">🔒 Secure session · Owner / Admin / Staff</div>
+</section>
+<div class="footer">INET WIFI · PRIVATE ACCESS ONLY</div>
+</main>
+<script>
+(()=>{
+ const $=id=>document.getElementById(id);
+ let challengeToken=null,progressTimer=null,progress=0;
+ function showStep(name){['credentials','pinStep','loading'].forEach(id=>$(id).classList.toggle('active',id===name))}
+ function loading(message){
+   showStep('loading');$('loadMessage').textContent=message;$('percent').textContent='0%';$('bar').style.width='0%';progress=0;
+   clearInterval(progressTimer);
+   progressTimer=setInterval(()=>{if(progress<94){progress=Math.min(94,progress+Math.max(1,Math.ceil((94-progress)*.09)));$('percent').textContent=progress+'%';$('bar').style.width=progress+'%'}},160);
+ }
+ function finishLoading(){clearInterval(progressTimer);$('percent').textContent='100%';$('bar').style.width='100%'}
+ function stopLoading(){clearInterval(progressTimer)}
+ function backToCredentials(message){
+   stopLoading();challengeToken=null;$('pin').value='';$('password').value='';$('loginError').textContent=message||'';
+   $('pinError').textContent='';showStep('credentials');$('username').focus();
+ }
+ $('loginForm').addEventListener('submit',async ev=>{
+   ev.preventDefault();$('loginError').textContent='';
+   const username=$('username').value.trim(),password=$('password').value;
+   if(!username||!password)return;
+   $('loginButton').disabled=true;loading('Sinusuri ang username at password...');
+   try{
+     const response=await fetch('/api/auth/login',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password})});
+     const data=await response.json().catch(()=>({}));
+     if(!response.ok)throw Error(data.error||'Hindi makapag-login.');
+     if(!data.requiresPin||!data.challengeToken)throw Error('Hindi kumpleto ang security challenge. Subukan muli.');
+     challengeToken=data.challengeToken;finishLoading();
+     setTimeout(()=>{showStep('pinStep');$('pin').focus();$('password').value=''},350);
+   }catch(e){stopLoading();showStep('credentials');$('loginError').textContent=e.message||'Connection error.'}
+   finally{$('loginButton').disabled=false}
+ });
+ $('pin').addEventListener('input',()=>{$('pin').value=$('pin').value.replace(/\D/g,'').slice(0,6)});
+ $('pinForm').addEventListener('submit',async ev=>{
+   ev.preventDefault();$('pinError').textContent='';
+   const pin=$('pin').value;
+   if(!/^\d{6}$/.test(pin)){$('pinError').textContent='Eksaktong anim na numero ang PIN.';return}
+   if(!challengeToken){backToCredentials('Nag-expire ang login. Mag-login ulit.');return}
+   $('pinButton').disabled=true;loading('Bine-verify ang 6-digit PIN...');
+   try{
+     const response=await fetch('/api/auth/verify-pin',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify({challengeToken,pin})});
+     const data=await response.json().catch(()=>({}));
+     if(!response.ok){if(data.restartLogin||response.status===401){finishLoading();setTimeout(()=>backToCredentials(data.error||'Maling PIN. Mag-login ulit.'),250);return}throw Error(data.error||'Hindi ma-verify ang PIN.')}
+     finishLoading();$('loadMessage').textContent='Login successful. Binubuksan ang dashboard...';
+     setTimeout(()=>{window.location.replace('/index.html')},450);
+   }catch(e){stopLoading();showStep('pinStep');$('pinError').textContent=e.message||'Connection error.'}
+   finally{$('pinButton').disabled=false}
+ });
+})();
+</script>
+</body>
+</html>
