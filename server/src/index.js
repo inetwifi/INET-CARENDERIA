@@ -9,6 +9,7 @@ import { pool } from "./db.js";
 import { randomToken, tokenHash, safeEqual, cookieOptions, decryptTotpSecret } from "./security.js";
 import { sendOwnerPinAlert } from "./alerts.js";
 import { lookupIpLocation } from "./geoip.js";
+import { lookupIpProxy } from "./proxy.js";
 
 const app = express();
 const port = Number(process.env.PORT || 8080);
@@ -98,15 +99,26 @@ app.post("/api/auth/verify-pin", pinLimiter, async (req,res,next) => {
     if (!validPin) {
       await pool.query("UPDATE app_login_challenges SET attempts=attempts+1 WHERE id=$1",[row.challenge_id]);
       await audit(req,row.user_id,"login_pin_failed",{attempt_number:Number(row.attempts)+1});
-      const geo = await lookupIpLocation(req.ip);
+      const [geo, proxy] = await Promise.all([lookupIpLocation(req.ip), lookupIpProxy(req.ip)]);
       const geoMetadata = geo ? {
         geo_country:geo.country||null,geo_region:geo.region||null,geo_city:geo.city||null,
         geo_latitude:geo.latitude??null,geo_longitude:geo.longitude??null,
         geo_accuracy_radius_km:geo.accuracyRadiusKm??null,geo_provider:geo.provider
       } : {geo_status:"unavailable_or_private_ip"};
-      await audit(req,row.user_id,"login_pin_failed_location",geoMetadata);
+      const proxyMetadata = proxy ? {
+        proxy_status:proxy.status, proxy_detected:proxy.isProxy ?? null,
+        proxy_data_center:proxy.isDataCenter ?? null, proxy_type:proxy.proxyType || null,
+        proxy_isp:proxy.isp || null, proxy_domain:proxy.domain || null,
+        proxy_asn:proxy.asn || null, proxy_as:proxy.as || null,
+        proxy_provider:proxy.provider || null, proxy_last_seen:proxy.lastSeen || null,
+        proxy_threat:proxy.threat || null, proxy_fraud_score:proxy.fraudScore ?? null,
+        proxy_database_package:proxy.databasePackage || null,
+        proxy_database_version:proxy.databaseVersion || null,
+        vpn_status:proxy.vpnStatus || "unknown"
+      } : {proxy_status:"unavailable",vpn_status:"unknown"};
+      await audit(req,row.user_id,"login_pin_failed_location",{...geoMetadata,...proxyMetadata});
       try {
-        const alert = await sendOwnerPinAlert({username:row.username,ip:req.ip,userAgent:req.get("user-agent")||"unknown",geo});
+        const alert = await sendOwnerPinAlert({username:row.username,ip:req.ip,userAgent:req.get("user-agent")||"unknown",geo,proxy});
         if(alert.sent) await audit(req,row.user_id,"owner_sms_security_alert_sent");
         else if(alert.reason==="not_configured") await audit(req,row.user_id,"owner_sms_alert_not_configured");
       } catch(alertError) {
@@ -161,6 +173,12 @@ app.get("/api/owner/security/failed-pin-locations", auth, allow("owner"), async 
       longitude: row.metadata.geo_longitude,
       accuracyRadiusKm: row.metadata.geo_accuracy_radius_km,
       provider: row.metadata.geo_provider,
+      proxyStatus: row.metadata.proxy_status || "unknown",
+      proxyDetected: row.metadata.proxy_detected ?? null,
+      proxyType: row.metadata.proxy_type || null,
+      proxyIsp: row.metadata.proxy_isp || null,
+      proxyProvider: row.metadata.proxy_provider || null,
+      vpnStatus: row.metadata.vpn_status || "unknown",
       createdAt: row.created_at
     }));
     res.json({
