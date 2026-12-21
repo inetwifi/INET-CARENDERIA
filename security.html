@@ -50,6 +50,7 @@ button.secondary{background:#eef5ef;color:var(--green);border:1px solid var(--li
 <div id="events" class="events"><div class="muted">Wala pang na-load na records.</div></div>
 </section>
 </main>
+<footer class="muted" style="max-width:1100px;margin:0 auto;padding:0 14px 18px">IP data attribution: <a href="https://www.ip2location.com" target="_blank" rel="noopener noreferrer">IP2Location / IP2Proxy LITE</a> (when the optional LITE database is enabled). Proxy detection is best-effort; free LITE does not identify VPN providers.</footer>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script>
 (function(){
@@ -89,7 +90,9 @@ button.secondary{background:#eef5ef;color:var(--green);border:1px solid var(--li
        const where=[e.city,e.region,e.country].filter(Boolean).join(', ')||'Location unavailable';
        const dt=e.createdAt?new Date(e.createdAt).toLocaleString():'Time unavailable';
        const url=Number.isFinite(Number(e.latitude))&&Number.isFinite(Number(e.longitude))?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(e.latitude+','+e.longitude):'';
-       return '<article class="event"><div><b>'+esc(where)+'</b><small>IP: '+esc(e.ip)+' · '+esc(dt)+'</small><small>Accuracy radius: '+(e.accuracyRadiusKm==null?'Not available':esc(e.accuracyRadiusKm)+' km')+'</small></div>'+(url?'<button type="button" data-map="'+esc(url)+'">Open Google Maps</button>':'')+'</article>';
+       const proxyLabel=e.proxyType|| (e.proxyDetected===true?'Proxy detected':e.proxyDetected===false?'No listed proxy detected':'Unknown');
+       const vpnLabel=e.vpnStatus==='not_covered_by_lite_database'?'VPN provider: not included in free LITE database':e.proxyProvider?'VPN/provider: '+e.proxyProvider:'VPN/provider: unknown';
+       return '<article class="event"><div><b>'+esc(where)+'</b><small>IP: '+esc(e.ip)+' · '+esc(dt)+'</small><small>Accuracy radius: '+(e.accuracyRadiusKm==null?'Not available':esc(e.accuracyRadiusKm)+' km')+'</small><small>Proxy/Tor/Web: '+esc(proxyLabel)+'</small><small>'+esc(vpnLabel)+'</small><small>ISP/Network: '+esc(e.proxyIsp||'Unavailable')+'</small></div>'+(url?'<button type="button" data-map="'+esc(url)+'">Open Google Maps</button>':'')+'</article>';
      }).join(''):'<div class="muted">Wala pang location records o hindi available ang IP geolocation.</div>';
      $('events').querySelectorAll('[data-map]').forEach(b=>b.addEventListener('click',()=>window.open(b.dataset.map,'_blank','noopener,noreferrer')));
      $('status').textContent='Connected. Huling update: '+new Date().toLocaleTimeString();
