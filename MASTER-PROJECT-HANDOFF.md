@@ -1,0 +1,175 @@
+# INET CARENDERIA — MASTER PROJECT HANDOFF
+**Project:** INET CARENDERIA / INET STORE  
+**Repository:** https://github.com/inetwifi/INET-CARENDERIA  
+**Primary branch:** `main`  
+**Live demo:** https://inetwifi.github.io/INET-CARENDERIA/  
+**Last handoff update:** 2026-12-21
+
+> This file is the persistent project handoff. Continue from this document and preserve the approved dashboard structure and existing working code. Do not rebuild from scratch or rearrange the approved UI without the owner's approval.
+
+## 1. Current saved state
+
+- GitHub repository `inetwifi/INET-CARENDERIA` uses the `main` branch.
+- GitHub Pages is enabled and the latest recorded deployment workflow run completed successfully: https://github.com/inetwifi/INET-CARENDERIA/actions/runs/50798412930
+- Main app is `index.html`; PWA files are `manifest.webmanifest` and `sw.js`.
+- Customer storefront demo is included: Customer role selector, menu cards, cart quantity controls, order details, and Place Order.
+- Demo menu fallback includes **Spicy Chicken — ₱99**. This is sample/demo pricing only, not approved permanent pricing.
+- Demo customer orders are marked **Pending / Unpaid**. No payment is collected or automatically marked paid.
+- The current customer order demo uses browser-local storage. Orders are not yet shared across phones or synchronized to the central database.
+- Deployment success confirms the Pages workflow completed; it does not certify full functional, security, or production testing.
+
+## 2. Approved dashboard structure — preserve
+
+### Admin navigation
+1. Dashboard
+2. Inventory / Stocks
+3. Stock Orders (From Staff)
+4. Menu / Paninda (All Staff)
+5. POS Sales (All Staff)
+6. Sales Reports
+7. Staff Management
+8. Duty / Schedule
+9. Activity Logs (Admin Only)
+10. Maintenance
+11. Settings
+
+### Staff navigation
+- Home
+- Inventory
+- Orders / Order Stocks
+- POS / Cashier
+- My Menu
+- Sales History
+
+Staff must not see Admin settings, reports, financial totals, other staff private data, or Admin approval controls.
+
+### Dashboard design lock
+- INET STORE / INET CARENDERIA branding.
+- Admin: dark forest green, cream/off-white background, white cards, dark green text.
+- Staff: green/white with purple/orange accents.
+- Mobile-first, touch-friendly, readable on cellphone screens.
+- Keep the existing dashboard layout and picture/card structure stable. No unapproved redesign.
+
+## 3. Main functional requirements
+
+### Inventory
+- Keep raw materials/supplies separate from cooked food/menu items.
+- Admin-only inventory view: quantities, unit prices, inventory values, Stock In/Stock Out, and edit controls.
+- Staff inventory view: item names, remaining quantities/units, and availability only. Hide prices, inventory values, and Admin stock controls.
+- Starter data previously included 10 categories and 18 inventory items; prices and item photos were not yet finalized.
+- Each inventory item should eventually support its own photo.
+
+### Staff menu / paninda
+- Staff can create and edit their own cooked-food items: photo, name, category, selling price, availability, and description.
+- Admin can view all staff menus and edit, disable, or remove items.
+
+### POS / cashier
+- Cart, cash received, change calculation; block checkout when cash received is below total.
+- Unique transaction ID, permanent sale and line items, timestamp, cashier, status, and receipt.
+- Staff sees only their own sales.
+- Confirmed sales are locked; Admin corrections/voids require a reason and audit record.
+- Prevent duplicate submissions.
+
+### Customer online storefront
+- Customer can browse the public menu without an account.
+- Checkout collects customer name, cellphone number, and delivery address/pickup note.
+- Cart and order submission must validate input.
+- Customer order status starts Pending; payment status starts Unpaid.
+- Never ask for GCash MPIN, OTP, or bank credentials. Do not mark payment paid until independently verified.
+- Public catalog must be read-only. Customers must never access Admin, private database records, or other customers' orders.
+- Current GitHub Pages version is a local-browser demo only. Replace local-only order persistence with a validated backend API before real public ordering.
+
+## 4. Staff stock request workflow — approved
+
+- Staff submits requests to an Admin-only Request Records/Inbox, not directly into Main Inventory.
+- Admin preview shows staff, date/time, requested items, quantities, units, and notes.
+- Admin may revise accepted quantity/unit or remove items, recording a reason when appropriate.
+- Admin explicitly transfers selected/all accepted items to Main Inventory.
+- Show current Main Inventory quantity before transfer.
+- Transfer adds accepted quantity to existing stock; it must not overwrite existing quantity.
+- Original request remains immutable. Preserve revised/approved quantities, removals/reasons, transfer metadata, who/when, and permanent audit history.
+- Requests, Main Inventory, and POS Sales Records remain separate.
+- Do not use the old one-click Approve flow if it bypasses item review and explicit transfer.
+
+## 5. Offline-first and synchronization — approved
+
+- Offline-first + queued sync + Admin-controlled UPDATE.
+- Staff cashier sales, cart, calculations, receipts, and stock requests save locally first.
+- Use durable local storage (IndexedDB or equivalent), not memory-only state.
+- Queue pending changes; retry safely and use idempotency to prevent duplicate records.
+- When internet returns, send queued records to the central database.
+- Admin has a manual UPDATE action to fetch central sales, stock requests, and other records; avoid constant polling and unnecessary database usage.
+- Show staff online/offline and Pending Sync / Synced / Failed status.
+- Admin cannot retrieve records that remain unsynced on an offline staff device.
+- Existing code has localStorage persistence, an IndexedDB snapshot mirror/outbox, and a service worker shell cache. Full durable offline behavior and API sync are NOT yet proven or completed. The outbox is not connected to a sync API.
+
+## 6. Backend and hosting direction
+
+- Long-term main server: owner's Orange Pi PC/server when hardware is ready.
+- Orange Pi should host central products, inventory, orders, sales, security, and local backups.
+- Prefer owner-controlled, free/low-cost self-hosting. Do not switch to a paid cloud service or Cloudflare paid plan without explicit approval.
+- Public customer storefront must connect through a secure gateway/API; never expose database credentials or direct database access in browser code.
+- Admin portal should be private (LAN/VPN or another secured access method), not openly exposed.
+- Custom domain/DDNS or a proxy does not by itself guarantee that the origin IP is hidden or that the system is secure.
+- Public self-hosting depends on ISP reachability; CGNAT may prevent inbound port forwarding.
+- Orange Pi model, RAM, storage, and ISP reachability are not yet confirmed for this project. Do not claim production hosting is deployed.
+- Neon currently exists as a database/auth development resource, but do not connect browser code directly to Neon Data API until grants and row-level security (RLS) are verified.
+
+## 7. Existing backend development notes
+
+Neon project:
+- Project ID: `young-recipe-52242095`
+- Production branch ID: `br-patient-wind-biqofi6h`
+- Database: `neondb`
+- Region: AWS Singapore; PostgreSQL 18.
+
+Tables previously created:
+- `app_users`
+- `categories`
+- `inventory_items`
+- `stock_requests`
+- `stock_request_items`
+- `menu_items`
+- `sales`
+- `sale_items`
+- `duty_shifts`
+- `activity_logs`
+
+Previously seeded: 16 categories and 18 inventory items. No confirmed app user/Admin account was created. Verify actual current schema before applying migrations; do not assume earlier DDL succeeded. Neon Auth was provisioned with email/password sign-up enabled and trusted origins not yet configured. Disable public sign-up before production and securely bootstrap the first Admin. Never request or store passwords/PINs in chat.
+
+Security requirements before production:
+- Server-side JWT verification and role authorization.
+- Strict CORS origin allowlist.
+- Database grants and RLS verified for every protected table.
+- Rate limiting, audit logs, safe error handling, and idempotent writes.
+- Secrets only in server-side environment variables.
+- Admin/Staff permissions enforced on server, not just by hiding frontend controls.
+- No production security or penetration test has been completed.
+
+## 8. Current known implementation limitations
+
+- Customer role selector is currently a front-end demo selector, not secure authentication.
+- Admin/Staff role separation is not yet production-grade server-enforced authorization.
+- Customer orders persist only in the same browser/device.
+- No central API sync for customer orders, POS sales, or stock requests is connected.
+- Existing IndexedDB outbox is not yet connected to a sync API.
+- Service worker currently caches the app shell; full offline asset/data behavior is not verified.
+- No Orange Pi production server is deployed.
+- No real GCash payment integration is active.
+- No production security review has been completed.
+
+## 9. Next development priorities
+
+1. Preserve the current working dashboard and customer storefront. Verify mobile layout and core interactions without changing the approved structure.
+2. Implement the stock request Inbox with per-item review and explicit Admin transfer; preserve immutable request/audit history.
+3. Complete durable offline storage and queued sync with retry/idempotency; add Admin manual UPDATE and sync status.
+4. Implement real server-side authentication and Admin/Staff authorization. Securely bootstrap the first Admin; do not expose secrets in frontend.
+5. Build the backend API and central database integration for menu, customer orders, stock requests, inventory, and POS sales.
+6. Configure and test database grants/RLS before any browser-facing data access.
+7. Confirm Orange Pi hardware and ISP connectivity, then prepare owner-controlled self-host deployment and backups.
+8. Test all workflows on cellphone and desktop before calling the system production-ready.
+
+## 10. Resume instruction
+
+When continuing this project, read this file first and continue from the current repository state:
+**“CONTINUE INET CARENDERIA MASTER PROJECT FROM MASTER-PROJECT-HANDOFF.md. Preserve the approved dashboard structure and all existing working features. Do not restart from zero.”**
