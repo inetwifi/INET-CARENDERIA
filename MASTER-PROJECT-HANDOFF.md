@@ -173,3 +173,45 @@ Security requirements before production:
 
 When continuing this project, read this file first and continue from the current repository state:
 **“CONTINUE INET CARENDERIA MASTER PROJECT FROM MASTER-PROJECT-HANDOFF.md. Preserve the approved dashboard structure and all existing working features. Do not restart from zero.”**
+
+
+## 11. Account security, recovery, and business-data separation — OWNER APPROVED
+
+### Initial Owner/Admin bootstrap
+- Initial installation may present the bootstrap username `admin` and temporary password `admin` only in a controlled first-run setup.
+- Force the Owner to replace the temporary password before normal use. Never leave the default credentials active on a public/production deployment.
+- The Owner account uses the verified Owner email: `inetwifisantillan@gmail.com`. Do not create or activate the account until the secure bootstrap flow is implemented and the address is confirmed (confirmed in conversation).
+- Admin PIN is a separate second security factor from the account password. Owner/Admin sets or resets the PIN through a secure recovery/verification flow. Staff do not use the Admin PIN.
+
+### Staff accounts
+- Each Staff member has an individual username and password; Staff can set/change their own credentials through an authorized account setup/edit flow.
+- Owner/Admin can manage Staff accounts, edit usernames, reset Staff passwords without knowing the old password, disable/reactivate accounts, and review account activity.
+- Staff password reset should issue a one-time recovery link/code or an Admin-authorized temporary password, then require the Staff member to set a new password at next sign-in.
+- Never display or email an existing plaintext password. Record username changes, resets, and account status changes in the audit log.
+
+### Owner/Admin Forgot Password and PIN recovery
+- Owner and authorized Admin accounts have a Forgot Password recovery flow with two methods: (1) registered, verified email, or (2) registered, verified cellphone number.
+- Recovery sends a short-lived, single-use verification code (OTP) to the selected registered method. Enforce rate limits, expiry, attempt limits, and audit logging.
+- After successful verification, allow setting a new password; PIN recovery/reset is a separate protected action and must not silently reset the password or business data.
+- The Owner email currently confirmed for the account is `inetwifisantillan@gmail.com`. The Owner cellphone number has not yet been supplied/verified; do not invent one.
+- Never email or reveal the old password. OTP verifies account ownership; it is not the password itself.
+- Do not promise recovery of files or records through an OTP. Account recovery restores access; data restoration is handled by independent backups.
+
+### Strict separation: Account Security is NOT Business Data
+- Username edits, password resets, PIN resets, account recovery, and staff account changes must modify authentication/account records only.
+- These actions must never delete, clear, overwrite, reset, or recreate products, product photos, inventory, stock movements, stock requests, POS sales, income, expenses, capital, orders, reports, or audit history.
+- Keep authentication credentials and business records in separate tables/services with independent authorization and lifecycle operations.
+- No "Reset Business Data" or destructive data action may be part of Forgot Password or PIN recovery.
+- Business data must persist across account credential changes. Any data restore is a separate Owner-only maintenance workflow, protected by backup verification, preview, and explicit confirmation.
+
+### Backup and restore requirements
+- Back up the database and uploaded product/file assets independently of account credentials.
+- Maintain dated backup history and verify restore integrity.
+- Provide a separate Owner-only restore workflow. Restore must never run automatically during account recovery.
+- Backups should include products, inventory, stock movements, orders, sales/line items, income/expenses/capital records, staff operational records, and required uploaded assets, subject to a documented retention policy.
+- Test backup and restore before production. Do not claim backups are active until implemented and verified.
+
+### Implementation status
+- These are approved requirements saved in the master handoff; they are NOT yet implemented or production-tested.
+- Neon Auth currently has email/password enabled; the frontend login, Admin PIN challenge, verified email/SMS OTP delivery, server-side recovery endpoints, role checks, and independent backup/restore process still need implementation.
+- Do not configure or send paid SMS without explicit Owner approval and a selected provider. Do not expose recovery codes, credentials, or secrets in frontend code.
