@@ -7,6 +7,7 @@ import argon2 from "argon2";
 import { authenticator } from "otplib";
 import { pool } from "./db.js";
 import { randomToken, tokenHash, safeEqual, cookieOptions, decryptTotpSecret } from "./security.js";
+import { sendOwnerPinAlert } from "./alerts.js";
 
 const app = express();
 const port = Number(process.env.PORT || 8080);
@@ -69,9 +70,25 @@ app.post("/api/auth/login", loginLimiter, async (req,res,next) => {
     }
     if (user.totp_enabled) {
       const otp = String(req.body?.otp || "");
-      if (!otp || !user.totp_secret_enc || !authenticator.check(otp, decryptTotpSecret(user.totp_secret_enc))) {
-        await audit(req, user.id, "login_mfa_failed");
-        return res.status(401).json({error:"MFA code required or invalid"});
+      if (!/^\\d{6}$/.test(otp) || !user.totp_secret_enc || !authenticator.check(otp, decryptTotpSecret(user.totp_secret_enc))) {
+        await audit(req, user.id, "login_mfa_failed", {
+          attempted_username: username,
+          ip: req.ip,
+          user_agent: String(req.get("user-agent") || "").slice(0, 300)
+        });
+        try {
+          const alert = await sendOwnerPinAlert({
+            username,
+            ip: req.ip,
+            userAgent: req.get("user-agent") || "unknown"
+          });
+          if (alert.sent) await audit(req, user.id, "owner_sms_security_alert_sent");
+          else if (alert.reason === "not_configured") await audit(req, user.id, "owner_sms_alert_not_configured");
+        } catch (alertError) {
+          console.error("Failed PIN SMS alert error:", alertError?.message || "unknown");
+          await audit(req, user.id, "owner_sms_security_alert_failed");
+        }
+        return res.status(401).json({error:"Incorrect PIN. Returning to login."});
       }
     }
     const token = randomToken();
