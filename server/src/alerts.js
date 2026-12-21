@@ -18,7 +18,7 @@ export async function sendOwnerPinAlert({ username, ip, userAgent, geo, proxy })
     `Account: ${safeUser}`,
     `IP: ${safeIp}`,
     `Device/Browser: ${safeAgent}`,
-    `Proxy/Tor: ${proxy?.proxyType || (proxy?.isProxy ? "Detected" : proxy?.status === "checked" ? "Not detected in available database" : "Unknown")}`,
+    `Proxy/Tor: ${proxy?.proxyType || (proxy?.isProxy ? "Detected" : proxy?.isDataCenter ? "Data center IP" : proxy?.status === "checked" ? "Not detected in available database" : "Unknown")}`,
     `VPN: ${proxy?.provider ? proxy.provider : "Unknown (VPN provider not available in LITE database)"}`,
     `ISP/Network: ${proxy?.isp || "Unavailable"}`,
     `Approx. location: ${geo ? [geo.city, geo.region, geo.country].filter(Boolean).join(", ") : "Unavailable"}`,
