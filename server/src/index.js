@@ -191,6 +191,69 @@ app.get("/api/owner/security/users", auth, allow("owner"), async (_req,res,next)
     res.json({ users:result.rows });
   } catch(e) { next(e); }
 });
+
+const usernamePattern = /^[a-z0-9._-]{3,80}$/;
+app.post("/api/owner/security/users", auth, allow("owner"), async (req,res,next) => {
+  try {
+    const username = String(req.body?.username || "").trim().toLowerCase();
+    const password = String(req.body?.password || "");
+    const pin = String(req.body?.pin || "");
+    const role = String(req.body?.role || "");
+    if (!usernamePattern.test(username)) return res.status(400).json({error:"Username must be 3-80 characters: a-z, 0-9, dot, underscore or hyphen."});
+    if (!["admin","staff"].includes(role)) return res.status(400).json({error:"Only Admin or Staff accounts can be created here."});
+    if (password.length < 14 || password.length > 128) return res.status(400).json({error:"Password must be 14-128 characters."});
+    if (!/^\\d{6}$/.test(pin)) return res.status(400).json({error:"PIN must be exactly six digits."});
+    const passwordHash = await argon2.hash(password,{type:argon2.argon2id,memoryCost:19456,timeCost:2,parallelism:1});
+    const pinHash = await argon2.hash(pin,{type:argon2.argon2id,memoryCost:19456,timeCost:2,parallelism:1});
+    const created = await pool.query(
+      "INSERT INTO app_users(username,password_hash,pin_hash,role) VALUES($1,$2,$3,$4) RETURNING id,username,role,is_active,created_at",
+      [username,passwordHash,pinHash,role]
+    );
+    await audit(req,req.user.id,"owner_user_created",{target_user_id:created.rows[0].id,role});
+    res.status(201).json({user:created.rows[0]});
+  } catch(e) {
+    if (e?.code === "23505") return res.status(409).json({error:"That username is already in use."});
+    next(e);
+  }
+});
+app.patch("/api/owner/security/users/:id", auth, allow("owner"), async (req,res,next) => {
+  try {
+    const id = String(req.params.id || "");
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) return res.status(400).json({error:"Invalid user ID."});
+    const current = await pool.query("SELECT id,username,role,is_active FROM app_users WHERE id=$1",[id]);
+    const target = current.rows[0];
+    if (!target) return res.status(404).json({error:"User not found."});
+    if (target.role === "owner") return res.status(403).json({error:"Owner accounts cannot be changed here."});
+    const hasActive = typeof req.body?.isActive === "boolean";
+    const hasRole = req.body?.role !== undefined;
+    const hasPassword = req.body?.password !== undefined;
+    const hasPin = req.body?.pin !== undefined;
+    if (!hasActive && !hasRole && !hasPassword && !hasPin) return res.status(400).json({error:"No supported changes supplied."});
+    if (hasRole && !["admin","staff"].includes(String(req.body.role))) return res.status(400).json({error:"Role must be Admin or Staff."});
+    if (hasPassword && (String(req.body.password).length < 14 || String(req.body.password).length > 128)) return res.status(400).json({error:"Password must be 14-128 characters."});
+    if (hasPin && !/^\\d{6}$/.test(String(req.body.pin))) return res.status(400).json({error:"PIN must be exactly six digits."});
+    const passwordHash = hasPassword ? await argon2.hash(String(req.body.password),{type:argon2.argon2id,memoryCost:19456,timeCost:2,parallelism:1}) : null;
+    const pinHash = hasPin ? await argon2.hash(String(req.body.pin),{type:argon2.argon2id,memoryCost:19456,timeCost:2,parallelism:1}) : null;
+    const updated = await pool.query(
+      `UPDATE app_users SET
+        role=COALESCE($2,role),
+        is_active=COALESCE($3,is_active),
+        password_hash=COALESCE($4,password_hash),
+        pin_hash=COALESCE($5,pin_hash),
+        updated_at=now()
+       WHERE id=$1
+       RETURNING id,username,role,is_active,created_at`,
+      [id,hasRole?req.body.role:null,hasActive?req.body.isActive:null,passwordHash,pinHash]
+    );
+    if (hasActive && req.body.isActive === false || hasPassword || hasPin) {
+      await pool.query("DELETE FROM app_sessions WHERE user_id=$1",[id]);
+      await pool.query("DELETE FROM app_login_challenges WHERE user_id=$1",[id]);
+    }
+    await audit(req,req.user.id,"owner_user_updated",{target_user_id:id,role:updated.rows[0].role,is_active:updated.rows[0].is_active,changed:{role:hasRole,active:hasActive,password:hasPassword,pin:hasPin}});
+    res.json({user:updated.rows[0]});
+  } catch(e) { next(e); }
+});
+
 app.use((err,_req,res,_next) => {
   console.error("API error:", err?.message || "unknown");
   res.status(500).json({error:"Internal server error"});
