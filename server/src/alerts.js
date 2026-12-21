@@ -9,13 +9,6 @@ export async function sendOwnerPinAlert({ username, ip, userAgent, geo }) {
     console.warn("PIN alert not sent: SMS provider is not configured.");
     return { sent: false, reason: "not_configured" };
   }
-  const dedupeKey = "owner";
-  const recent = await pool.query(
-    "SELECT 1 FROM security_alert_dispatch WHERE alert_type='failed_pin_sms' AND dedupe_key=$1 AND sent_at > now()-interval '10 minutes' LIMIT 1",
-    [dedupeKey]
-  );
-  if (recent.rowCount) return { sent: false, reason: "cooldown" };
-
   const safeUser = String(username || "unknown").replace(/[^a-zA-Z0-9._@-]/g, "").slice(0, 32) || "unknown";
   const safeIp = String(ip || "unavailable").slice(0, 64);
   const safeAgent = String(userAgent || "unknown").replace(/[\r\n]/g, " ").slice(0, 90);
@@ -50,9 +43,5 @@ export async function sendOwnerPinAlert({ username, ip, userAgent, geo }) {
     console.error("SMS provider rejected security alert:", response.status, errorText.slice(0, 300));
     return { sent: false, reason: "provider_error" };
   }
-  await pool.query(
-    "INSERT INTO security_alert_dispatch(alert_type,dedupe_key) VALUES('failed_pin_sms',$1)",
-    [dedupeKey]
-  );
   return { sent: true };
 }
