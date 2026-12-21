@@ -3,6 +3,19 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light">
+<style>html{visibility:hidden}</style>
+<script>
+(async function(){
+ try{
+  const response=await fetch('/api/auth/me',{credentials:'include',headers:{'Accept':'application/json'}});
+  if(!response.ok)throw new Error('Authentication required');
+  const data=await response.json();
+  if(!data.user)throw new Error('Authentication required');
+  document.documentElement.style.visibility='visible';
+  window.INET_AUTH_USER=data.user;
+ }catch(_){window.location.replace('/login.html')}
+})();
+</script>
 <title>INET CARENDERIA — Simple V1</title>
 <style>
 :root{color-scheme:only light;--g:#064b2b;--g2:#087a39;--pale:#eaf5eb;--bg:#f5f8f5;--ink:#17251c;--muted:#68766d;--line:#dce7de;--white:#fff;--red:#c62828;--yellow:#ffca28;--blue:#1676c5}
