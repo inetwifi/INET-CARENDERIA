@@ -225,3 +225,42 @@ When continuing this project, read this file first and continue from the current
 - Therefore, do not claim login/recovery is implemented. Do not create a user, disable sign-up, or lock down trusted origins until a controlled Owner bootstrap and real backend session/role verification are ready.
 - Next safe work: implement a trusted backend/API for session verification and role checks, design/test schema migration on a temporary branch, then integrate the static frontend. GitHub Pages alone cannot securely host backend secrets or enforce roles.
 - Blueprint: https://github.com/inetwifi/INET-CARENDERIA/blob/main/AUTH-RECOVERY-IMPLEMENTATION.md
+
+
+## 13. END-OF-SESSION RESUME CHECKPOINT — 2026-12-21 (READ THIS FIRST TOMORROW)
+
+### Exact stopping point
+The latest work ended after documenting and verifying the authentication/recovery implementation plan. No production login, PIN, OTP, SMS, server-side role enforcement, or backup/restore was deployed. Do not restart the project or claim those features are finished.
+
+### Latest verified GitHub state
+- Repository: `inetwifi/INET-CARENDERIA`
+- Branch: `main`
+- Latest handoff commit: `fd99600ea0810668d2e4e36cd331edce26ef4af8`
+- Latest handoff file blob SHA: `ecb8d7602d62271a6e858c0f32ac443abfe2085f`
+- Authentication blueprint commit: `65b8d4a469b6a2680cb661ac1365fa47d824bf05`
+- Authentication blueprint file: `AUTH-RECOVERY-IMPLEMENTATION.md`
+- Main app file last inspected: `index.html`, blob SHA at inspection `ed1225fee1eccab6479f9d3444cda973f9c9ec47`
+- Latest handoff and blueprint were fetched again after commit and their new sections verified.
+
+### Verified current technical findings
+- Existing GitHub Pages app still uses a client-side Admin/Staff/Customer role dropdown. It is demo-only, not authentication.
+- Neon project: `young-recipe-52242095`; branch: `br-patient-wind-biqofi6h`; database: `neondb`.
+- Neon Auth email/password is enabled, but public sign-up is currently enabled, email verification is not required, trusted origins are empty, and sender is the shared development sender `auth@mail.myneon.app`.
+- `public.app_users` has no rows. Current schema has `id,email,display_name,role,active,created_at,updated_at`; role constraint only allows `admin` and `staff`. It does not yet map Neon Auth user IDs or store username/verified phone/PIN hash.
+- No verified SMS provider is configured. Do not send SMS or incur a fee without explicit Owner approval.
+- Owner email confirmed: `inetwifisantillan@gmail.com`. Owner phone number is not yet supplied/verified.
+- Do not create Owner account, disable public sign-up, or configure production trusted origins until the secure bootstrap and backend session/role verification path is ready.
+
+### Hosting architecture decision to carry forward
+The user previously accepted this direction: **private GitHub repository + Render application server + separate PostgreSQL database**. Keep the existing site available during migration. The next concrete infrastructure step is to connect/inspect the existing `inetwifi/INET-CARENDERIA` repository in Render, determine whether a service already exists, then prepare the backend/API deployment and database integration. Do not retire GitHub Pages or switch live traffic until the Render app, authentication, permissions, and data migration are verified. Do not assume a Render service has already been created just because the architecture was selected. Do not return to Floot.
+
+### Exact next action
+1. Read this checkpoint and `AUTH-RECOVERY-IMPLEMENTATION.md`.
+2. Inspect the current GitHub repository and Render account/service state. Do not rebuild the UI.
+3. Connect the private repo to Render and identify the correct app-server setup for the existing single-file frontend plus a secure backend/API. Keep secrets in Render environment variables only.
+4. Plan and test database/auth schema changes safely before applying them. Preserve all existing business data and the approved dashboard layout.
+5. Implement server-side session verification and role enforcement before connecting Admin/Staff screens to live data.
+6. Only after secure Owner bootstrap is ready, configure email recovery and then an approved SMS provider. Build separate backup/restore and prove credential reset never changes business records.
+
+### One-paste instruction for tomorrow
+`CONTINUE INET CARENDERIA FROM THE END-OF-SESSION RESUME CHECKPOINT IN MASTER-PROJECT-HANDOFF.md. First inspect the latest GitHub main branch and Render service state. The selected hosting direction is private GitHub repo + Render app server + separate PostgreSQL. Do not use Floot, do not restart from zero, do not redesign the approved dashboard, and do not claim authentication/recovery is implemented. The latest completed work is the verified AUTH-RECOVERY-IMPLEMENTATION.md blueprint. Continue by inspecting/connecting the repo to Render, then build the secure backend and server-enforced Owner/Admin/Staff authentication. Preserve all products, inventory, sales, income, expenses, orders, photos, and history; credential/PIN resets must never alter business data.`
