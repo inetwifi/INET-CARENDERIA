@@ -76,6 +76,7 @@ button.secondary{background:#eef5ef;color:var(--green);border:1px solid var(--li
      const data=await res.json(),events=Array.isArray(data.events)?data.events:[];
      layer.clearLayers();
      events.forEach(e=>{
+       if(e.latitude==null||e.longitude==null)return;
        const lat=Number(e.latitude),lon=Number(e.longitude);
        if(!Number.isFinite(lat)||!Number.isFinite(lon))return;
        const where=[e.city,e.region,e.country].filter(Boolean).join(', ')||'Unknown location';
@@ -89,7 +90,7 @@ button.secondary{background:#eef5ef;color:var(--green);border:1px solid var(--li
      $('events').innerHTML=events.length?events.map(e=>{
        const where=[e.city,e.region,e.country].filter(Boolean).join(', ')||'Location unavailable';
        const dt=e.createdAt?new Date(e.createdAt).toLocaleString():'Time unavailable';
-       const url=Number.isFinite(Number(e.latitude))&&Number.isFinite(Number(e.longitude))?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(e.latitude+','+e.longitude):'';
+       const url=e.latitude!=null&&e.longitude!=null&&Number.isFinite(Number(e.latitude))&&Number.isFinite(Number(e.longitude))?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(e.latitude+','+e.longitude):'';
        const proxyLabel=e.proxyType|| (e.proxyDetected===true?'Proxy detected':e.proxyDetected===false?'No listed proxy detected':'Unknown');
        const vpnLabel=e.vpnStatus==='not_covered_by_lite_database'?'VPN provider: not included in free LITE database':e.proxyProvider?'VPN/provider: '+e.proxyProvider:'VPN/provider: unknown';
        return '<article class="event"><div><b>'+esc(where)+'</b><small>IP: '+esc(e.ip)+' · '+esc(dt)+'</small><small>Accuracy radius: '+(e.accuracyRadiusKm==null?'Not available':esc(e.accuracyRadiusKm)+' km')+'</small><small>Proxy/Tor/Web: '+esc(proxyLabel)+'</small><small>'+esc(vpnLabel)+'</small><small>ISP/Network: '+esc(e.proxyIsp||'Unavailable')+'</small></div>'+(url?'<button type="button" data-map="'+esc(url)+'">Open Google Maps</button>':'')+'</article>';
