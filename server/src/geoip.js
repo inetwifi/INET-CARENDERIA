@@ -23,7 +23,7 @@ export async function lookupIpLocation(rawIp) {
     const reader = await getReader();
     if (!reader) return null;
     const record = reader.get(ip);
-    if (!record?.location?.latitude || !record?.location?.longitude) return null;
+    if (record?.location?.latitude == null || record?.location?.longitude == null) return null;
     return {
       city: record.city?.names?.en || null,
       region: record.subdivisions?.[0]?.names?.en || null,
