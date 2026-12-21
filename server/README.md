@@ -60,5 +60,8 @@ Do not expose this API publicly or move real business data until the remaining i
 
 
 ## VPN / proxy identification status
-- The current implementation records the request IP and approximate MaxMind location, but it does not yet identify VPN brands/providers. A city-level GeoLite2 lookup cannot reliably determine whether an IP belongs to a VPN.
-- VPN/proxy/Tor classification requires a separate IP-intelligence provider. Do not send visitor IP addresses to a third party until the Owner chooses and approves that provider, its privacy terms, and any cost. When added, store the classification/provider result as "unknown" when no reliable match is available; never guess a VPN brand.
+- Optional local IP2Proxy LITE integration is now wired through `IP2PROXY_DATABASE_PATH`. It can classify entries covered by the selected LITE package (public proxies, Tor exits, and web proxies where the chosen PX package contains the proxy-type field).
+- Important: IP2Proxy LITE does NOT provide the commercial database's VPN classification or VPN provider name. Therefore the app explicitly reports VPN status as "not covered by LITE database" rather than falsely claiming that no VPN is used.
+- For actual VPN brand/provider detection, the Owner must separately approve a paid IP2Proxy commercial database or another provider, including its price and privacy terms. No visitor IP is sent to a remote IP-intelligence API by this implementation.
+- Download the IP2Proxy LITE BIN database from the official [IP2Location LITE database portal](https://www.ip2location.com/database/lite), select a PX package with proxy-type coverage (PX2–PX12), store it outside public/static folders, and set `IP2PROXY_DATABASE_PATH` privately on the server. The free LITE terms require visible attribution; display "IP2Location / IP2Proxy LITE" with a link in the app's About/credits or technical documentation.
+- Proxy results are best-effort and can be incomplete or outdated. "Not detected" does not prove that a connection is not using a VPN or proxy.
