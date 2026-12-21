@@ -215,3 +215,13 @@ When continuing this project, read this file first and continue from the current
 - These are approved requirements saved in the master handoff; they are NOT yet implemented or production-tested.
 - Neon Auth currently has email/password enabled; the frontend login, Admin PIN challenge, verified email/SMS OTP delivery, server-side recovery endpoints, role checks, and independent backup/restore process still need implementation.
 - Do not configure or send paid SMS without explicit Owner approval and a selected provider. Do not expose recovery codes, credentials, or secrets in frontend code.
+
+
+## 12. Authentication implementation continuation (2026-12-21)
+- Created `AUTH-RECOVERY-IMPLEMENTATION.md` as the detailed implementation blueprint. It records the current app/auth/database findings, safe implementation sequence, data-separation invariant, and production acceptance tests.
+- Verified current `index.html` still exposes a client-side Admin/Staff/Customer role selector. This is demo-only and is NOT authentication or authorization.
+- Verified Neon Auth currently has email/password enabled, public sign-up enabled, email verification not required, no trusted origins configured, and the shared development sender. No SMS provider is configured.
+- Verified `public.app_users` currently has no rows; current role constraint permits only `admin` and `staff`; schema does not yet include username, verified phone, PIN hash, or Neon Auth subject mapping.
+- Therefore, do not claim login/recovery is implemented. Do not create a user, disable sign-up, or lock down trusted origins until a controlled Owner bootstrap and real backend session/role verification are ready.
+- Next safe work: implement a trusted backend/API for session verification and role checks, design/test schema migration on a temporary branch, then integrate the static frontend. GitHub Pages alone cannot securely host backend secrets or enforce roles.
+- Blueprint: https://github.com/inetwifi/INET-CARENDERIA/blob/main/AUTH-RECOVERY-IMPLEMENTATION.md
