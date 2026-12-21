@@ -14,9 +14,9 @@ function hiddenQuestion(prompt) {
     const onData = (chunk) => {
       const text = chunk.toString("utf8");
       for (const ch of text) {
-        if (ch === "\\u0003") { cleanup(); process.exit(130); }
-        if (ch === "\\r" || ch === "\\n") { cleanup(); output.write("\\n"); resolve(value); return; }
-        if (ch === "\\u007f" || ch === "\\b") value = value.slice(0,-1);
+        if (ch === "\u0003") { cleanup(); process.exit(130); }
+        if (ch === "\r" || ch === "\n") { cleanup(); output.write("\\n"); resolve(value); return; }
+        if (ch === "\u007f" || ch === "\b") value = value.slice(0,-1);
         else if (ch >= "0" && ch <= "9" && value.length < 6) value += ch;
       }
     };
