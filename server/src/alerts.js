@@ -4,7 +4,7 @@ function configured() {
   return Boolean(process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN &&
     process.env.TWILIO_FROM_NUMBER && process.env.OWNER_ALERT_PHONE);
 }
-export async function sendOwnerPinAlert({ username, ip, userAgent }) {
+export async function sendOwnerPinAlert({ username, ip, userAgent, geo }) {
   if (!configured()) {
     console.warn("PIN alert not sent: SMS provider is not configured.");
     return { sent: false, reason: "not_configured" };
@@ -25,6 +25,10 @@ export async function sendOwnerPinAlert({ username, ip, userAgent }) {
     `Account: ${safeUser}`,
     `IP: ${safeIp}`,
     `Device/Browser: ${safeAgent}`,
+    `Approx. location: ${geo ? [geo.city, geo.region, geo.country].filter(Boolean).join(", ") : "Unavailable"}`,
+    `Accuracy radius: ${geo?.accuracyRadiusKm != null ? geo.accuracyRadiusKm + " km" : "Not available"}`,
+    `Map (approx.): ${geo?.latitude != null && geo?.longitude != null ? "https://www.google.com/maps/search/?api=1&query=" + geo.latitude + "," + geo.longitude : "Not available"}`,
+    "Location is an estimate, not a person/address.",
     `Time: ${new Date().toISOString()}`,
     "If this wasn't you, secure your account and review the security log."
   ].join("\n");
