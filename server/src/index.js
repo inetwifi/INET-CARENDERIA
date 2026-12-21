@@ -85,7 +85,7 @@ app.post("/api/auth/verify-pin", pinLimiter, async (req,res,next) => {
   try {
     const challenge = String(req.body?.challengeToken || "");
     const pin = String(req.body?.pin || "");
-    if (!challenge || challenge.length > 200 || !/^\\d{6}$/.test(pin)) return res.status(400).json({error:"Enter exactly six digits."});
+    if (!challenge || challenge.length > 200 || !/^\d{6}$/.test(pin)) return res.status(400).json({error:"Enter exactly six digits."});
     const result = await pool.query(
       `SELECT c.id AS challenge_id,c.user_id,c.attempts,u.username,u.role,u.is_active,u.pin_hash
        FROM app_login_challenges c JOIN app_users u ON u.id=c.user_id
