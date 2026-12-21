@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="fil">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light"><title>INET CARENDERIA — Owner Security Map</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<style>
+:root{--green:#07552f;--green2:#087a39;--bg:#f4f8f4;--line:#dce7de;--ink:#17251c;--muted:#68766d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{background:var(--green);color:white;padding:15px max(14px,calc((100% - 1100px)/2));display:flex;align-items:center;justify-content:space-between;gap:12px}
+header b{font-size:17px}header small{display:block;opacity:.8;font-size:11px}
+main{max-width:1100px;margin:auto;padding:14px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:15px;padding:13px;margin-bottom:12px}
+h1{font-size:19px;margin:0 0 5px}h2{font-size:15px;margin:0}
+.muted{color:var(--muted);font-size:12px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+input{min-width:0;flex:1;border:1px solid var(--line);border-radius:9px;padding:10px;font:inherit}
+button{border:0;border-radius:9px;padding:10px 13px;background:var(--green2);color:white;font-weight:700}
+button.secondary{background:#eef5ef;color:var(--green);border:1px solid var(--line)}
+#map{height:390px;border-radius:12px;background:#e8eee9;z-index:1}
+.notice{padding:10px;border-radius:10px;background:#fff5d9;color:#725300;font-size:12px;line-height:1.45}
+#status{margin-top:8px;font-size:12px;color:var(--muted)}
+.events{display:grid;gap:8px;margin-top:10px}
+.event{border:1px solid var(--line);border-radius:11px;padding:10px;display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
+.event b{font-size:13px}.event small{display:block;color:var(--muted);font-size:11px;margin-top:3px}
+.event button{font-size:11px;padding:7px 9px}
+@media(max-width:560px){main{padding:9px}header{padding:12px}.event{grid-template-columns:1fr}.event button{justify-self:start}#map{height:340px}}
+</style>
+</head>
+<body>
+<header><div><b>INET CARENDERIA</b><small>OWNER SECURITY MONITOR</small></div><span>🛡️ Security Map</span></header>
+<main>
+<section class="panel">
+<h1>Failed PIN Attempts — IP Location</h1>
+<p class="muted">Owner-only security view. Kailangan ng aktibong authenticated Owner session sa backend.</p>
+<div class="row">
+<input id="apiBase" type="url" placeholder="Backend API URL, halimbawa https://api.example.com" autocomplete="url">
+<button id="saveApi">Save API URL</button>
+<button id="refresh" class="secondary">Refresh</button>
+</div>
+<div id="status" role="status">Hindi pa nakakakonekta sa backend.</div>
+</section>
+<section class="panel">
+<div class="row" style="justify-content:space-between;margin-bottom:9px"><h2>Approximate Map</h2><span class="muted" id="count">0 locations</span></div>
+<div class="notice">Babala: Tantiyang lokasyon lamang ng IP/network. Maaaring ISP gateway, mobile network, VPN o proxy ang makita—hindi ito eksaktong bahay o pagkakakilanlan ng tao.</div>
+<div id="map" style="margin-top:10px"></div>
+</section>
+<section class="panel">
+<h2>Recent Failed PIN Locations</h2>
+<div id="events" class="events"><div class="muted">Wala pang na-load na records.</div></div>
+</section>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+(function(){
+ const $=id=>document.getElementById(id);
+ const map=L.map('map').setView([12.8797,121.7740],5);
+ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'&copy; OpenStreetMap contributors'}).addTo(map);
+ const layer=L.featureGroup().addTo(map);
+ const stored=localStorage.getItem('inet_security_api_base')||'';
+ $('apiBase').value=stored;
+ function base(){return $('apiBase').value.trim().replace(/\/$/,'')}
+ function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+ $('saveApi').addEventListener('click',()=>{
+   try{const u=new URL(base());if(!['https:','http:'].includes(u.protocol))throw Error();localStorage.setItem('inet_security_api_base',base());$('status').textContent='Na-save ang API URL sa device na ito.'}
+   catch{$('status').textContent='Invalid API URL. Gumamit ng valid https:// address.'}
+ });
+ async function load(){
+   if(!base()){$('status').textContent='Ilagay muna ang backend API URL.';return}
+   $('status').textContent='Kumokonekta...';
+   try{
+     const res=await fetch(base()+'/api/owner/security/failed-pin-locations',{credentials:'include',headers:{'Accept':'application/json'}});
+     if(res.status===401||res.status===403)throw Error('Walang Owner session o walang Owner permission. Mag-login sa backend muna.');
+     if(!res.ok)throw Error('Hindi makuha ang security records. HTTP '+res.status);
+     const data=await res.json(),events=Array.isArray(data.events)?data.events:[];
+     layer.clearLayers();
+     events.forEach(e=>{
+       const lat=Number(e.latitude),lon=Number(e.longitude);
+       if(!Number.isFinite(lat)||!Number.isFinite(lon))return;
+       const where=[e.city,e.region,e.country].filter(Boolean).join(', ')||'Unknown location';
+       const radius=Number(e.accuracyRadiusKm);
+       const marker=L.marker([lat,lon]).bindPopup('<b>'+esc(where)+'</b><br>IP: '+esc(e.ip)+'<br>Accuracy radius: '+(Number.isFinite(radius)?esc(radius)+' km':'Not available')+'<br>'+esc(new Date(e.createdAt).toLocaleString()));
+       marker.addTo(layer);
+       if(Number.isFinite(radius)&&radius>0)L.circle([lat,lon],{radius:radius*1000,weight:1,fillOpacity:.08}).addTo(layer);
+     });
+     if(layer.getLayers().length)map.fitBounds(layer.getBounds().pad(.18));
+     $('count').textContent=events.length+' records';
+     $('events').innerHTML=events.length?events.map(e=>{
+       const where=[e.city,e.region,e.country].filter(Boolean).join(', ')||'Location unavailable';
+       const dt=e.createdAt?new Date(e.createdAt).toLocaleString():'Time unavailable';
+       const url=Number.isFinite(Number(e.latitude))&&Number.isFinite(Number(e.longitude))?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(e.latitude+','+e.longitude):'';
+       return '<article class="event"><div><b>'+esc(where)+'</b><small>IP: '+esc(e.ip)+' · '+esc(dt)+'</small><small>Accuracy radius: '+(e.accuracyRadiusKm==null?'Not available':esc(e.accuracyRadiusKm)+' km')+'</small></div>'+(url?'<button type="button" data-map="'+esc(url)+'">Open Google Maps</button>':'')+'</article>';
+     }).join(''):'<div class="muted">Wala pang location records o hindi available ang IP geolocation.</div>';
+     $('events').querySelectorAll('[data-map]').forEach(b=>b.addEventListener('click',()=>window.open(b.dataset.map,'_blank','noopener,noreferrer')));
+     $('status').textContent='Connected. Huling update: '+new Date().toLocaleTimeString();
+   }catch(e){$('status').textContent=e.message||'Connection error.'}
+ }
+ $('refresh').addEventListener('click',load);
+})();
+</script>
+</body>
+</html>
