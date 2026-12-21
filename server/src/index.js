@@ -6,7 +6,7 @@ import rateLimit from "express-rate-limit";
 import argon2 from "argon2";
 import { authenticator } from "otplib";
 import { pool } from "./db.js";
-import { randomToken, tokenHash, safeEqual, cookieOptions } from "./security.js";
+import { randomToken, tokenHash, safeEqual, cookieOptions, decryptTotpSecret } from "./security.js";
 
 const app = express();
 const port = Number(process.env.PORT || 8080);
@@ -69,7 +69,7 @@ app.post("/api/auth/login", loginLimiter, async (req,res,next) => {
     }
     if (user.totp_enabled) {
       const otp = String(req.body?.otp || "");
-      if (!otp || !user.totp_secret_enc || !authenticator.check(otp, user.totp_secret_enc)) {
+      if (!otp || !user.totp_secret_enc || !authenticator.check(otp, decryptTotpSecret(user.totp_secret_enc))) {
         await audit(req, user.id, "login_mfa_failed");
         return res.status(401).json({error:"MFA code required or invalid"});
       }
