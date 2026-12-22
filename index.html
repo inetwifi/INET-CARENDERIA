@@ -819,7 +819,7 @@ if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.ser
    <label for="inetAuthPassword">Password</label><input id="inetAuthPassword" type="password" autocomplete="current-password" placeholder="Password">
    <button id="inetAuthLoginBtn" type="button">Sign in</button>
    <div class="inet-auth-error" id="inetAuthLoginError" role="alert"></div>
-   <p class="inet-auth-hint">First-time setup uses the temporary credentials provided by the Owner. You will be required to replace them immediately.</p>
+   <p class="inet-auth-hint">First login only: username admin and password admin. You must replace both immediately and create your own six-digit PIN.</p>
   </section>
   <section id="inetAuthCredentials" hidden>
    <h2>Set your new username and password</h2><p class="inet-auth-sub">Required on first login. The temporary login will stop working after this step.</p>
@@ -859,9 +859,9 @@ if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.ser
   if(!response.ok)throw new Error(data.error||"Unable to complete request.");
   return data;
  };
- const unlock=()=>{
+ const unlock=(roleName="owner")=>{
   gate.hidden=true;
-  const role=$("role");if(role){role.value="Admin";role.dispatchEvent(new Event("change"));}
+  const role=$("role");if(role){role.value=(roleName==="staff"?"Staff":"Admin");role.dispatchEvent(new Event("change"));}
  };
  const login=async()=>{
   error("inetAuthLoginError","");
@@ -870,7 +870,7 @@ if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.ser
    if(data.next==="credentials_pending")show("inetAuthCredentials");
    else if(data.next==="pin_setup_pending")show("inetAuthPinSetup");
    else if(data.next==="pin_pending")show("inetAuthPin");
-   else if(data.next==="authenticated"||data.next==="dashboard")unlock();
+   else if(data.next==="authenticated"||data.next==="dashboard")unlock(data.role);
    else throw new Error("Unexpected login state.");
   }catch(e){error("inetAuthLoginError",e.message);}
  };
@@ -883,12 +883,12 @@ if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.ser
  });
  $("inetSavePin").addEventListener("click",async()=>{
   error("inetPinSetupError","");
-  try{await request("setup-pin",{pin:$("inetNewPin").value,confirmPin:$("inetConfirmPin").value});unlock();}
+  try{await request("setup-pin",{pin:$("inetNewPin").value,confirmPin:$("inetConfirmPin").value});unlock("owner");}
   catch(e){error("inetPinSetupError",e.message);}
  });
  $("inetVerifyPin").addEventListener("click",async()=>{
   error("inetPinError","");
-  try{await request("pin",{pin:$("inetLoginPin").value});unlock();}
+  try{await request("pin",{pin:$("inetLoginPin").value});unlock("owner");}
   catch(e){$("inetLoginPin").value="";$("inetAuthUsername").value="";$("inetAuthPassword").value="";show("inetAuthLogin");error("inetAuthLoginError","PIN was incorrect or expired. Please sign in again.");}
  });
  const role=$("role");
@@ -904,7 +904,7 @@ if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.ser
   gate.hidden=false;show("inetAuthLogin");
   try{
    const r=await fetch(api+"/api/auth/me",{credentials:"include"});
-   if(r.ok){const data=await r.json();if(data.authenticated)unlock();}
+   if(r.ok){const data=await r.json();if(data.authenticated)unlock(data.role);}
   }catch(e){error("inetAuthLoginError","Authentication server is not connected yet. Please try again when the server is online.");}
  };
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
