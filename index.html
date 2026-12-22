@@ -307,7 +307,27 @@ main{max-width:980px;margin:auto;padding:13px 13px 90px}.welcome{background:line
    <button type="button" style="width:100%" onclick="inetStaffPinLogin()">Verify PIN</button>
    <button type="button" class="light" style="width:100%;margin-top:8px" onclick="inetStaffBackToPassword()">Back to username/password</button>
   </div>
-  <small style="display:block;margin-top:12px;color:#68766d">Hindi pa registered? Kontakin ang Admin/Owner.</small>
+  <div style="display:flex;gap:6px;margin-top:12px;flex-wrap:wrap">
+   <button class="light" type="button" onclick="inetShowStaffAuthPanel('activate')">First-time Setup</button>
+   <button class="light" type="button" onclick="inetShowStaffAuthPanel('reset')">Reset Password / PIN</button>
+  </div>
+  <div id="staffActivatePanel" hidden style="margin-top:14px;border-top:1px solid #dce7de;padding-top:12px">
+   <b>Staff First-time Setup</b><p class="muted">Kailangan ang one-time setup code mula sa Admin/Owner.</p>
+   <label>Registered name</label><input id="staffSetupName" class="field" autocomplete="username" style="width:100%;margin:4px 0 8px">
+   <label>One-time setup code</label><input id="staffSetupCode" class="field" autocomplete="one-time-code" style="width:100%;margin:4px 0 8px">
+   <label>Create password (10 characters minimum)</label><input id="staffSetupPassword" class="field" type="password" autocomplete="new-password" style="width:100%;margin:4px 0 8px">
+   <label>Create six-digit PIN</label><input id="staffSetupPin" class="field" type="password" inputmode="numeric" maxlength="6" style="width:100%;margin:4px 0 10px">
+   <button type="button" style="width:100%" onclick="inetStaffActivate()">Save Staff Credentials</button>
+  </div>
+  <div id="staffResetPanel" hidden style="margin-top:14px;border-top:1px solid #dce7de;padding-top:12px">
+   <b>Reset Staff Password / PIN</b><p class="muted">Kailangan muna ng bagong one-time reset code na inaprubahan ng Admin/Owner.</p>
+   <label>Registered name</label><input id="staffResetName" class="field" autocomplete="username" style="width:100%;margin:4px 0 8px">
+   <label>One-time reset code</label><input id="staffResetCode" class="field" autocomplete="one-time-code" style="width:100%;margin:4px 0 8px">
+   <label>New password (10 characters minimum)</label><input id="staffResetPassword" class="field" type="password" autocomplete="new-password" style="width:100%;margin:4px 0 8px">
+   <label>New six-digit PIN</label><input id="staffResetPin" class="field" type="password" inputmode="numeric" maxlength="6" style="width:100%;margin:4px 0 10px">
+   <button type="button" style="width:100%" onclick="inetStaffResetCredentials()">Save New Credentials</button>
+  </div>
+  <small style="display:block;margin-top:12px;color:#68766d">Ang setup/reset code ay ibinibigay lamang ng Admin/Owner at isang beses lang magagamit.</small>
  </div>
 </section>
 <main>
