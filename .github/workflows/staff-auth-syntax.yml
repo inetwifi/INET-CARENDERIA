@@ -67,3 +67,18 @@ jobs:
           git add neon/functions/api/build/function.zip.b64
           git commit -m "ci: prepare Neon API deployment bundle"
           git push
+
+  api-smoke:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify deployed Neon API health
+        run: |
+          response="$(curl --fail --silent --show-error https://br-soft-river-binz8emm-api.compute.c-5.ap-southeast-1.aws.neon.tech/health)"
+          echo "$response"
+          echo "$response" | grep -q '"status":"ok"'
+      - name: Verify Admin routes fail closed without a login
+        run: |
+          status="$(curl --silent --output /tmp/admin.json --write-out '%{http_code}' https://br-soft-river-binz8emm-api.compute.c-5.ap-southeast-1.aws.neon.tech/admin/staff)"
+          cat /tmp/admin.json
+          test "$status" = "403"
