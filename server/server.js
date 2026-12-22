@@ -14,9 +14,10 @@ const MAX_ATTEMPTS = 5;
 const LOCK_MINUTES = 15;
 const BOOTSTRAP_ENABLED = process.env.BOOTSTRAP_ADMIN_ENABLED === "true";
 app.disable("x-powered-by");
+app.set("trust proxy", 1);
 app.use(express.json({ limit: "16kb" }));
 const origins = (process.env.APP_ORIGINS || "").split(",").map(x => x.trim()).filter(Boolean);
-app.use((req,res,next) => { const origin=req.get("origin"); if(origin && !origins.includes(origin)) return res.status(403).json({error:"Origin not allowed"}); if(origin){res.setHeader("Access-Control-Allow-Origin",origin);res.setHeader("Vary","Origin");res.setHeader("Access-Control-Allow-Credentials","true");res.setHeader("Access-Control-Allow-Headers","Content-Type");res.setHeader("Access-Control-Allow-Methods","GET,POST,OPTIONS");} if(req.method==="OPTIONS") return res.sendStatus(204); next(); });
+app.use((req,res,next) => { const origin=req.get("origin"); if(origin && !origins.includes(origin) && origin !== "https://"+req.get("host") && origin !== "http://"+req.get("host")) return res.status(403).json({error:"Origin not allowed"}); if(origin){res.setHeader("Access-Control-Allow-Origin",origin);res.setHeader("Vary","Origin");res.setHeader("Access-Control-Allow-Credentials","true");res.setHeader("Access-Control-Allow-Headers","Content-Type");res.setHeader("Access-Control-Allow-Methods","GET,POST,OPTIONS");} if(req.method==="OPTIONS") return res.sendStatus(204); next(); });
 app.use((req,_res,next) => { const raw=req.headers.cookie||""; const pair=raw.split(";").map(x=>x.trim()).find(x=>x.startsWith(COOKIE+"=")); req.cookies=pair?{[COOKIE]:decodeURIComponent(pair.slice(COOKIE.length+1))}:{}; next(); });
 const digest = value => crypto.createHash("sha256").update(value).digest("hex");
 const token = () => crypto.randomBytes(32).toString("base64url");
@@ -28,6 +29,7 @@ async function audit(userId,event,details={}){await pool.query("insert into secu
 async function createSession(userId,stage){const value=token();const mins=stage==="authenticated"?SESSION_HOURS*60:PREAUTH_MINUTES;await pool.query("insert into auth_sessions(user_id,token_hash,stage,expires_at) values($1,$2,$3,now()+($4*interval '1 minute'))",[userId,digest(value),stage,mins]);return {value,mins};}
 async function sessionFor(req){const value=req.cookies[COOKIE];if(!value)return null;const q=await pool.query("select s.id session_id,s.user_id,s.stage,s.expires_at,u.username,u.display_name,u.role,u.active,u.must_change_credentials,u.must_set_pin from auth_sessions s join app_users u on u.id=s.user_id where s.token_hash=$1 and s.expires_at>now()",[digest(value)]);const row=q.rows[0];return row&&row.active?row:null;}
 async function replaceSession(res,userId,stage){const s=await createSession(userId,stage);setCookie(res,s.value,s.mins*60);return s;}
+app.use(express.static("public"));
 app.get("/api/health",(_req,res)=>res.json({ok:true,service:"inet-carenderia-auth"}));
 app.post("/api/auth/login",async(req,res)=>{
  const username=String(req.body?.username||"").trim().toLowerCase();const password=String(req.body?.password||"");
