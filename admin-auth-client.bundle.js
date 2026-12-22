@@ -28120,7 +28120,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       const otp = String(el("ownerResetOtp").value || "").trim();
       const password = String(el("ownerResetPassword").value || "");
       const confirm = String(el("ownerResetPasswordConfirm").value || "");
-      if (!/^\\d{6}$/.test(otp)) throw new Error("Enter the 6-digit reset code from your email.");
+      if (!/^\d{6}$/.test(otp)) throw new Error("Enter the 6-digit reset code from your email.");
       if (password.length < 10 || password.length > 128) throw new Error("New password must be 10 to 128 characters.");
       if (password !== confirm) throw new Error("Passwords do not match.");
       say("Verifying code and updating Owner password...");
