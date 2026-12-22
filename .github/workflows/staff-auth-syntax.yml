@@ -26,7 +26,7 @@ jobs:
           from pathlib import Path
           import re
           html = Path("index.html").read_text()
-          blocks = re.findall(r'<script(?:\\s[^>]*)?>(.*?)</script>', html, re.S | re.I)
+          blocks = re.findall(r'<script(?:\s[^>]*)?>(.*?)</script>', html, re.S | re.I)
           for i, block in enumerate(blocks):
               Path(f"/tmp/inet-inline-{i}.js").write_text(block)
           print(f"Extracted {len(blocks)} inline script block(s)")
