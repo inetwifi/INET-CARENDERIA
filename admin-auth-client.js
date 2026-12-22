@@ -188,7 +188,7 @@ window.inetVerifyOwnerSetup=async()=>{
   }catch(error){say(error.message||"Owner verification failed.");}
   finally{busy=false;if(button)button.disabled=false;}
 };
-\nasync function restoreAdminSession(){
+async function restoreAdminSession(){
   try{
     const session=await authClient.getSession();
     if(session.data?.session?.token){
