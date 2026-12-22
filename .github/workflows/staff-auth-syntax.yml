@@ -33,3 +33,6 @@ jobs:
           print(f"Extracted {len(blocks)} inline script block(s)")
           PY
           for file in /tmp/inet-inline-*.js; do node --check "$file"; done
+
+      - name: Check Neon Function syntax
+        run: node --check neon/functions/api/index.js
