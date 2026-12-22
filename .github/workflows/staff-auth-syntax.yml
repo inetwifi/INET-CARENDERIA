@@ -1,4 +1,4 @@
-name: Staff authentication syntax checks
+name: Staff authentication syntax and Neon bundle
 
 on:
   push:
@@ -7,6 +7,9 @@ on:
   pull_request:
     branches:
       - main
+
+permissions:
+  contents: write
 
 jobs:
   syntax:
@@ -27,12 +30,40 @@ jobs:
           from pathlib import Path
           import re
           html = Path("index.html").read_text()
-          blocks = re.findall(r'<script(?:\s[^>]*)?>(.*?)</script>', html, re.S | re.I)
+          blocks = re.findall(r'<script(?:\\s[^>]*)?>(.*?)</script>', html, re.S | re.I)
           for i, block in enumerate(blocks):
               Path(f"/tmp/inet-inline-{i}.js").write_text(block)
           print(f"Extracted {len(blocks)} inline script block(s)")
           PY
           for file in /tmp/inet-inline-*.js; do node --check "$file"; done
-
       - name: Check Neon Function syntax
         run: node --check neon/functions/api/index.js
+
+  bundle-neon-function:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install bundler and function dependencies
+        working-directory: neon/functions/api
+        run: npm install --no-save esbuild
+      - name: Bundle function for Neon runtime
+        working-directory: neon/functions/api
+        run: |
+          mkdir -p build
+          npx esbuild index.js --bundle --platform=node --target=node24 --format=esm \
+            --banner:js="import{createRequire as ___cr}from'module';import{fileURLToPath as ___f}from'url';import{dirname as ___d}from'path';const require=___cr(import.meta.url);const __filename=___f(import.meta.url);const __dirname=___d(__filename);" \
+            --outfile=build/index.mjs
+          cd build
+          zip -j function.zip index.mjs
+          base64 -w0 function.zip > function.zip.b64
+      - name: Publish temporary bundle for deployment
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add neon/functions/api/build/function.zip.b64
+          git commit -m "ci: prepare Neon API deployment bundle"
+          git push
