@@ -60,8 +60,9 @@ jobs:
           cd build
           zip -j function.zip index.mjs
           base64 -w0 function.zip > function.zip.b64
-          cd ../../..
-          npx esbuild admin-auth-client.js --bundle --platform=browser --target=es2020 --format=iife --node-path=./neon/functions/api/node_modules --outfile=admin-auth-client.bundle.js
+          cd ..
+          cp ../../../admin-auth-client.js ./admin-auth-client.js
+          npx esbuild admin-auth-client.js --bundle --platform=browser --target=es2020 --format=iife --outfile=../../../admin-auth-client.bundle.js
       - name: Publish temporary bundle for deployment
         run: |
           git config user.name "github-actions[bot]"
