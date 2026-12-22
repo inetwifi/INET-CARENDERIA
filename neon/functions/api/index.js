@@ -5,6 +5,7 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 
 const scrypt=promisify(crypto.scrypt);
 const ORIGIN="https://inetwifi.github.io";
+const OWNER_EMAIL="inetwifisantillan@gmail.com";
 const AUTH_BASE=process.env.NEON_AUTH_BASE_URL;
 const JWKS_URL=process.env.NEON_AUTH_JWKS_URL;
 const DB_URL=process.env.DATABASE_URL;
@@ -30,6 +31,25 @@ export default {async fetch(req){
  const origin=req.headers.get("origin");if(req.method==="OPTIONS")return new Response(null,{status:204,headers});if(origin&&origin!==ORIGIN)return out({error:"Origin not allowed."},403);
  const url=new URL(req.url),path=url.pathname,method=req.method;
  if(method==="GET"&&path==="/health")return out({service:"INET CARENDERIA API",status:"ok",branch:process.env.NEON_BRANCH||"unknown",databaseConfigured:Boolean(DB_URL),authConfigured:Boolean(AUTH_BASE&&JWKS_URL)});
+ if(method==="POST"&&path==="/auth/bootstrap-owner"){
+  if(!limited(req,"owner-bootstrap",8))return out({error:"Too many setup attempts. Try again later."},429);
+  const p=await identity(req);if(!p)return out({error:"Sign in after verifying the Owner email."},401);
+  const b=await readBody(req),displayName=String(b?.displayName||"INET CARENDERIA Owner").trim().slice(0,120);
+  const auth=await db().query('select id::text,email,name,"emailVerified" as verified from neon_auth."user" where id=$1 limit 1',[p.sub]);
+  const user=auth.rows[0];
+  if(!user||!user.verified||String(user.email||"").toLowerCase()!==OWNER_EMAIL)return out({error:"Only the verified Owner email can initialize this account."},403);
+  const client=await db().connect();
+  try{
+   await client.query("begin");
+   await client.query("select pg_advisory_xact_lock(hashtext('inet-carenderia-owner-bootstrap'))");
+   const existing=await client.query("select id::text,email,role from public.app_users where role='owner' limit 1");
+   if(existing.rowCount&&existing.rows[0].id!==user.id){await client.query("rollback");return out({error:"An Owner account is already initialized."},409);}
+   await client.query("insert into public.app_users(id,email,display_name,role,active) values($1::uuid,$2,$3,'owner',true) on conflict(id) do update set email=excluded.email,display_name=excluded.display_name,role='owner',active=true,updated_at=now()",[user.id,user.email,displayName||user.name||"INET CARENDERIA Owner"]);
+   await client.query("commit");
+   const result=await appUser(req);
+   return result?out({ok:true,user:{id:result.id,email:result.email,name:result.display_name,role:result.role}}):out({error:"Owner account was created but the verified session could not be confirmed."},401);
+  }catch(e){await client.query("rollback");throw e;}finally{client.release();}
+ }
  if(method==="GET"&&path==="/auth/me"){const u=await appUser(req);return u?out({authenticated:true,user:{id:u.id,email:u.email,name:u.display_name,role:u.role}}):out({error:"Unauthorized."},401);}
  if(!["GET","POST","PATCH"].includes(method))return out({error:"Method not allowed."},405);
  if(!DB_URL)return out({error:"Secure database connection is not configured."},503);
