@@ -6,7 +6,7 @@
   let challengeToken = "";
   let sessionToken = "";
   const byId = id => document.getElementById(id);
-  const apiBase = () => String(window.INET_API_BASE_URL || "").replace(/\\/$/, "");
+  const apiBase = () => String(window.INET_API_BASE_URL || "").replace(/\/$/, "");
   const message = value => { const el=byId("staffAuthMessage"); if(el) el.textContent=value; };
   async function post(path, body, authenticated=false) {
     const base=apiBase();
