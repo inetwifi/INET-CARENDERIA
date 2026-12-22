@@ -1,0 +1,8 @@
+{
+  "name": "inet-carenderia-neon-api",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "jose": "^6.1.0"
+  }
+}

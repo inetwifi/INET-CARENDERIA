@@ -1,0 +1,105 @@
+name: Staff authentication syntax and Neon bundle
+
+on:
+  push:
+    branches:
+      - feature/staff-registration-auth
+    paths-ignore:
+      - 'neon/functions/api/build/**'
+      - 'admin-auth-client.bundle.js'
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check backend and browser bridge syntax
+        run: |
+          node --check backend/staff-auth-router.mjs
+          node --check staff-auth-client.js
+          node --check admin-auth-client.js
+          node --check neon-function/index.js
+      - name: Check inline JavaScript in index.html
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("index.html").read_text()
+          blocks = re.findall(r'<script(?:\\s[^>]*)?>(.*?)</script>', html, re.S | re.I)
+          for i, block in enumerate(blocks):
+              Path(f"/tmp/inet-inline-{i}.js").write_text(block)
+          print(f"Extracted {len(blocks)} inline script block(s)")
+          PY
+          for file in /tmp/inet-inline-*.js; do node --check "$file"; done
+      - name: Check Neon Function syntax
+        run: |
+          node --check neon/functions/api/index.js
+          if [ -f admin-auth-client.bundle.js ]; then node --check admin-auth-client.bundle.js; fi
+
+  bundle-neon-function:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install bundler and function dependencies
+        working-directory: neon/functions/api
+        run: npm install --no-save esbuild @neon/auth
+      - name: Bundle function for Neon runtime
+        working-directory: neon/functions/api
+        run: |
+          mkdir -p build
+          npx esbuild index.js --bundle --platform=node --target=node24 --format=esm \
+            --banner:js="import{createRequire as ___cr}from'module';import{fileURLToPath as ___f}from'url';import{dirname as ___d}from'path';const require=___cr(import.meta.url);const __filename=___f(import.meta.url);const __dirname=___d(__filename);" \
+            --outfile=build/index.mjs
+          cd build
+          zip -j function.zip index.mjs
+          base64 -w0 function.zip > function.zip.b64
+          cd ..
+          cp ../../../admin-auth-client.js ./admin-auth-client.js
+          npx esbuild admin-auth-client.js --bundle --platform=browser --target=es2020 --format=iife --outfile=../../../admin-auth-client.bundle.js
+      - name: Publish temporary bundle for deployment
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add neon/functions/api/build/function.zip.b64 admin-auth-client.bundle.js
+          git commit -m "ci: prepare Neon API deployment bundle"
+          git push
+
+  api-smoke:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify deployed Neon API health
+        run: |
+          response="$(curl --fail --silent --show-error https://br-soft-river-binz8emm-api.compute.c-5.ap-southeast-1.aws.neon.tech/health)"
+          echo "$response"
+          echo "$response" | grep -q '"status":"ok"'
+          echo "$response" | grep -q '"databaseConfigured":true'
+          echo "$response" | grep -q '"authConfigured":true'
+      - name: Verify Admin routes fail closed without a login
+        run: |
+          status="$(curl --silent --output /tmp/admin.json --write-out '%{http_code}' https://br-soft-river-binz8emm-api.compute.c-5.ap-southeast-1.aws.neon.tech/admin/staff)"
+          cat /tmp/admin.json
+          test "$status" = "403"
+      - name: Verify protected identity endpoint rejects anonymous requests
+        run: |
+          status="$(curl --silent --output /tmp/auth-me.json --write-out '%{http_code}' https://br-soft-river-binz8emm-api.compute.c-5.ap-southeast-1.aws.neon.tech/auth/me)"
+          cat /tmp/auth-me.json
+          test "$status" = "401"
+      - name: Verify Owner bootstrap rejects anonymous requests
+        run: |
+          status="$(curl --silent --output /tmp/owner-bootstrap.json --write-out '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{"displayName":"Unauthorized test"}' https://br-soft-river-binz8emm-api.compute.c-5.ap-southeast-1.aws.neon.tech/auth/bootstrap-owner)"
+          cat /tmp/owner-bootstrap.json
+          test "$status" = "401"

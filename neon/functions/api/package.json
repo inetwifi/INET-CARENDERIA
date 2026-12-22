@@ -1,0 +1,10 @@
+{
+  "name": "inet-carenderia-neon-api",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=24"},
+  "dependencies": {
+    "jose": "^6.1.0",
+    "pg": "^8.16.3"
+  }
+}
