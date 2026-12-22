@@ -608,6 +608,13 @@ body.customer-mode .totalbar{width:100%!important;box-sizing:border-box!importan
   body.customer-mode #store .product .pic{height:48px!important;min-height:48px!important;max-height:48px!important}
 }
 
+
+/* Customer ordering page: remove the top application header and status strip */
+body.customer-mode>header,
+body.customer-mode>#offlineStatus{display:none!important}
+body.customer-mode main{margin-top:0!important;padding-top:8px!important}
+body.customer-mode #store .welcome{margin-top:0!important}
+
 </style></head>
 <body>
 <header><button id="menuToggle" type="button" aria-label="Open menu" onclick="toggleSideMenu()">☰</button><div class="brand"><div class="logo">🏪</div><div><b>INET CARENDERIA</b><small>Karinderya Management</small></div></div><div class="headright"><span>🔔</span><input id="staffIdentity" class="field staff-only" style="display:none;width:92px" placeholder="Staff name"><button id="dutyToggle" class="staff-only" style="display:none;padding:7px 8px;font-size:10px" onclick="toggleDuty()">Start Duty</button><button id="openAdminLogin" class="light" type="button" onclick="inetOpenAdminLogin()">Admin Login</button><button id="openStaffLogin" class="light" type="button" onclick="inetOpenStaffLogin()">Staff Login</button><select id="role" class="field" aria-label="Portal"><option>Customer</option></select></div></header>
