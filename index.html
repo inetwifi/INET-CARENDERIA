@@ -292,7 +292,24 @@ main{max-width:980px;margin:auto;padding:13px 13px 90px}.welcome{background:line
 .offline-strip{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;margin:0 0 12px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:12px}.offline-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#16a34a;margin-right:6px}.offline-dot.off{background:#d97706}.sync-pill{font-weight:800;border-radius:20px;padding:5px 8px;background:#fff0bd;color:#765300}.offline-note{font-size:11px;color:var(--muted);margin-top:5px}
 </style></head>
 <body>
-<header><div class="brand"><div class="logo">🏪</div><div><b>INET CARENDERIA</b><small>Karinderya Management</small></div></div><div class="headright"><span>🔔</span><input id="staffIdentity" class="field staff-only" style="display:none;width:92px" placeholder="Staff name"><button id="dutyToggle" class="staff-only" style="display:none;padding:7px 8px;font-size:10px" onclick="toggleDuty()">Start Duty</button><select id="role" class="field" aria-label="Portal"><option>Admin</option><option>Staff</option><option>Customer</option></select></div></header>
+<header><div class="brand"><div class="logo">🏪</div><div><b>INET CARENDERIA</b><small>Karinderya Management</small></div></div><div class="headright"><span>🔔</span><input id="staffIdentity" class="field staff-only" style="display:none;width:92px" placeholder="Staff name"><button id="dutyToggle" class="staff-only" style="display:none;padding:7px 8px;font-size:10px" onclick="toggleDuty()">Start Duty</button><button id="openStaffLogin" class="light" type="button" onclick="inetOpenStaffLogin()">Staff Login</button><select id="role" class="field" aria-label="Portal"><option>Admin</option><option>Customer</option></select></div></header>
+<section id="staffAuthModal" hidden style="position:fixed;inset:0;z-index:1000;background:#10251bcc;padding:18px;display:none;align-items:center;justify-content:center">
+ <div style="width:min(100%,390px);background:#fff;border-radius:18px;padding:18px;color:#17251c;box-shadow:0 16px 50px #0005">
+  <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;color:#07512e">Staff Login</h2><button class="light" type="button" onclick="inetCloseStaffLogin()">Close</button></div>
+  <p id="staffAuthMessage" class="muted">Ilagay ang registered name at password.</p>
+  <div id="staffPasswordStep">
+   <label>Registered name / Username</label><input id="staffLoginName" class="field" autocomplete="username" style="width:100%;margin:5px 0 10px">
+   <label>Password</label><input id="staffLoginPassword" class="field" type="password" autocomplete="current-password" style="width:100%;margin:5px 0 12px">
+   <button type="button" style="width:100%" onclick="inetStaffPasswordLogin()">Continue</button>
+  </div>
+  <div id="staffPinStep" hidden>
+   <label>Six-digit PIN</label><input id="staffLoginPin" class="field" type="password" inputmode="numeric" maxlength="6" autocomplete="one-time-code" style="width:100%;margin:5px 0 12px">
+   <button type="button" style="width:100%" onclick="inetStaffPinLogin()">Verify PIN</button>
+   <button type="button" class="light" style="width:100%;margin-top:8px" onclick="inetStaffBackToPassword()">Back to username/password</button>
+  </div>
+  <small style="display:block;margin-top:12px;color:#68766d">Hindi pa registered? Kontakin ang Admin/Owner.</small>
+ </div>
+</section>
 <main>
 <div class="offline-strip" id="offlineStatus"><div><span class="offline-dot" id="offlineDot"></span><b id="offlineLabel">Local mode ready</b><div class="offline-note">Sales and requests save on this device first. Internet is only needed to sync.</div></div><span class="sync-pill" id="pendingCount">0 pending</span></div>
 <section id="store" class="page"><div class="welcome"><div><h1>🍗 INET CARENDERIA</h1><p>Customer Online Order • Demo</p></div><div class="date">Order here</div></div><div class="panel"><div class="panelhead"><h2>🍽️ Available Menu</h2><span class="muted">Choose your food</span></div><div id="customerMenu" class="products"></div></div><div class="panel"><div class="panelhead"><h2>🛒 Your Order</h2><button class="light mini" onclick="customerCart=[];renderCustomerStore()">Clear</button></div><div id="customerCart"></div><div class="totalbar"><span>Total</span><span id="customerTotal">₱0.00</span></div><div class="formgrid"><div><label>Your name</label><input id="customerName" class="field" autocomplete="name" placeholder="Full name"></div><div><label>Cellphone number</label><input id="customerPhone" class="field" type="tel" autocomplete="tel" placeholder="09XXXXXXXXX"></div><div style="grid-column:1/-1"><label>Delivery address / Pickup note</label><input id="customerAddress" class="field" placeholder="Address or Pickup"></div></div><div class="formactions"><button onclick="submitCustomerOrder()">✓ Place Order</button></div><small class="muted">Demo only: order is saved on this device. No online payment is collected.</small></div></section>
@@ -798,4 +815,4 @@ function renderAll(){renderDash();renderStocks();renderOrders();renderCustomerOr
 /* Installable offline shell. The first successful visit caches the app shell. */
 if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('Offline shell registration failed',e)));}
 
-</script></body></html>
+</script><script src="./staff-auth-client.js"></script></body></html>
