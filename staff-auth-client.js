@@ -82,6 +82,9 @@
       let role=byId("role");
       if(![...role.options].some(o=>o.value==="Staff")) role.add(new Option("Staff","Staff"));
       role.value="Staff";
+      role.disabled=true;
+      const staffName=byId("staffIdentity");
+      if(staffName){staffName.value=byId("staffLoginName").value.trim();staffName.dispatchEvent(new Event("input"));}
       role.dispatchEvent(new Event("change"));
       inetCloseStaffLogin();
       message("Matagumpay ang Staff login.");
@@ -97,6 +100,7 @@
     sessionToken="";challengeToken="";window.INET_STAFF_SESSION_TOKEN="";
     const role=byId("role");
     const option=[...role.options].find(o=>o.value==="Staff");if(option)option.remove();
+    role.disabled=false;
     role.value="Customer";role.dispatchEvent(new Event("change"));
   };
   // Fail closed: do not offer a fake Staff role from the old demo selector.
