@@ -10,7 +10,7 @@ let lastOneTimeCode = "";
 const el = id => document.getElementById(id);
 const say = value => { const node=el("adminAuthMessage"); if(node) node.textContent=value; };
 const staffSay = value => { const node=el("adminStaffMessage"); if(node) node.textContent=value; const copy=el("adminCopyCode"); if(copy) copy.hidden=true; lastOneTimeCode=""; };
-function showOneTimeCode(message, code) { lastOneTimeCode=String(code||""); staffSay(message+" Code is visible only now; copy it and share privately."); const copy=el("adminCopyCode"); if(copy) copy.hidden=!lastOneTimeCode; }
+function showOneTimeCode(message, code) { lastOneTimeCode=String(code||""); const node=el("adminStaffMessage"); if(node) node.textContent=message+" Code is visible only now; copy it and share privately."; const copy=el("adminCopyCode"); if(copy) copy.hidden=!lastOneTimeCode; }
 window.inetAdminCopyCode=async()=>{ if(!lastOneTimeCode)return; try{await navigator.clipboard.writeText(lastOneTimeCode);staffSay("One-time code copied. Share it privately with the Staff member.");}catch(error){window.prompt("Copy this one-time code:",lastOneTimeCode);} };
 async function getVerifiedAdmin() {
   const sessionResult = await authClient.getSession();
