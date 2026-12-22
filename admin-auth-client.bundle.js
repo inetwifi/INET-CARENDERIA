@@ -28090,6 +28090,54 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       button.disabled = false;
     }
   };
+  window.inetRequestOwnerPasswordReset = async () => {
+    if (busy) return;
+    busy = true;
+    const button = el("ownerResetSendButton");
+    if (button) button.disabled = true;
+    try {
+      const panel = el("ownerPasswordResetPanel");
+      if (panel) panel.hidden = false;
+      say("Sending a secure reset code to the verified Owner email...");
+      const result = await authClient.emailOtp.requestPasswordReset({ email: OWNER_EMAIL });
+      if (result?.error) throw new Error(result.error.message || "Unable to send reset code.");
+      el("ownerResetOtpPanel").hidden = false;
+      say("Reset code sent. Check the Owner email inbox and spam folder.");
+    } catch (error62) {
+      say(error62.message || "Password reset request failed.");
+    } finally {
+      busy = false;
+      if (button) button.disabled = false;
+    }
+  };
+  window.inetCompleteOwnerPasswordReset = async () => {
+    if (busy) return;
+    busy = true;
+    const button = el("ownerResetConfirmButton");
+    if (button) button.disabled = true;
+    try {
+      const otp = String(el("ownerResetOtp").value || "").trim();
+      const password = String(el("ownerResetPassword").value || "");
+      const confirm = String(el("ownerResetPasswordConfirm").value || "");
+      if (!/^\\d{6}$/.test(otp)) throw new Error("Enter the 6-digit reset code from your email.");
+      if (password.length < 10 || password.length > 128) throw new Error("New password must be 10 to 128 characters.");
+      if (password !== confirm) throw new Error("Passwords do not match.");
+      say("Verifying code and updating Owner password...");
+      const result = await authClient.emailOtp.resetPassword({ email: OWNER_EMAIL, otp, password });
+      if (result?.error) throw new Error(result.error.message || "Password reset failed.");
+      el("ownerResetOtp").value = "";
+      el("ownerResetPassword").value = "";
+      el("ownerResetPasswordConfirm").value = "";
+      el("ownerPasswordResetPanel").hidden = true;
+      el("ownerResetOtpPanel").hidden = true;
+      say("Password updated successfully. Sign in using your new password.");
+    } catch (error62) {
+      say(error62.message || "Password reset failed.");
+    } finally {
+      busy = false;
+      if (button) button.disabled = false;
+    }
+  };
   window.inetAdminSignOut = async () => {
     try {
       await authClient.signOut();
