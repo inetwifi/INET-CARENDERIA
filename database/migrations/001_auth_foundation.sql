@@ -23,7 +23,7 @@ create table if not exists auth_sessions (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references app_users(id) on delete cascade,
   token_hash text not null unique,
-  stage text not null check (stage in ('pin_pending','authenticated')),
+  stage text not null check (stage in ('credentials_pending','pin_setup_pending','pin_pending','authenticated')),
   expires_at timestamptz not null,
   created_at timestamptz not null default now(),
   last_seen_at timestamptz not null default now()
