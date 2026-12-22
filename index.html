@@ -508,6 +508,42 @@ main{margin-left:184px!important}
   main{margin-left:54px!important;width:calc(100% - 54px)!important;max-width:calc(100% - 54px)!important}
 }
 
+
+/* FINAL PHONE FIT OVERRIDE */
+@media(max-width:700px){
+  .side-menu{width:40px!important;padding:6px 2px!important}
+  .side-menu>div:first-child{font-size:0!important;padding:4px 0 6px!important}
+  .side-menu>div:first-child::after{content:"☰";font-size:15px!important}
+  .side-menu button{min-height:48px!important;padding:4px 0!important;margin:2px 0!important;font-size:8px!important;gap:2px!important}
+  .side-menu button span{font-size:17px!important}
+  main{margin-left:40px!important;width:calc(100% - 40px)!important;max-width:calc(100% - 40px)!important;padding:6px 5px 16px!important}
+  header{margin-left:40px!important;width:calc(100% - 40px)!important;box-sizing:border-box!important;min-height:38px!important;padding:4px 5px!important;gap:3px!important}
+  header .brand{flex:0 1 auto!important;min-width:0!important;gap:3px!important}
+  header .logo{font-size:14px!important}
+  header .brand b{font-size:8px!important}
+  header .brand small{display:none!important}
+  header .headright{flex:1 1 auto!important;justify-content:flex-end!important;gap:2px!important;min-width:0!important}
+  header .headright>span{display:none!important}
+  header .headright button{font-size:7px!important;padding:3px 4px!important;min-height:23px!important;white-space:nowrap!important}
+  header .headright select{font-size:8px!important;max-width:43px!important;min-width:0!important;min-height:23px!important;padding:2px!important}
+  .shortcuts{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:5px!important;width:100%!important;min-width:0!important}
+  .shortcut{min-width:0!important;width:100%!important;box-sizing:border-box!important;min-height:54px!important;padding:5px 2px!important;font-size:9px!important;line-height:1.15!important;overflow-wrap:anywhere}
+  .shortcut .ico{font-size:17px!important}
+  .welcome{min-width:0!important;gap:4px!important;padding:8px!important}
+  .welcome h1{font-size:13px!important;line-height:1.2!important}
+  .welcome p,.date{font-size:8px!important;line-height:1.2!important}
+  .panel,.page{min-width:0!important;max-width:100%!important}
+  .panelhead h2,.panel h2{font-size:12px!important}
+  .stat small{font-size:8px!important}
+  .stat b{font-size:12px!important}
+  .products{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(max-width:360px){
+  .side-menu{width:36px!important}
+  main{margin-left:36px!important;width:calc(100% - 36px)!important;max-width:calc(100% - 36px)!important}
+  header{margin-left:36px!important;width:calc(100% - 36px)!important}
+}
+
 </style></head>
 <body>
 <header><button id="menuToggle" type="button" aria-label="Open menu" onclick="toggleSideMenu()">☰</button><div class="brand"><div class="logo">🏪</div><div><b>INET CARENDERIA</b><small>Karinderya Management</small></div></div><div class="headright"><span>🔔</span><input id="staffIdentity" class="field staff-only" style="display:none;width:92px" placeholder="Staff name"><button id="dutyToggle" class="staff-only" style="display:none;padding:7px 8px;font-size:10px" onclick="toggleDuty()">Start Duty</button><button id="openAdminLogin" class="light" type="button" onclick="inetOpenAdminLogin()">Admin Login</button><button id="openStaffLogin" class="light" type="button" onclick="inetOpenStaffLogin()">Staff Login</button><select id="role" class="field" aria-label="Portal"><option>Customer</option></select></div></header>
