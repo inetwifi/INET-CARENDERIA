@@ -6,6 +6,7 @@ const authClient = createAuthClient(AUTH_BASE_URL);
 let adminIdentity = null;
 let busy = false;
 let lastOneTimeCode = "";
+let pendingOwnerPassword = "";
 
 const el = id => document.getElementById(id);
 const say = value => { const node=el("adminAuthMessage"); if(node) node.textContent=value; };
@@ -153,6 +154,7 @@ window.inetStartOwnerSetup=async()=>{
     if(password.length<10)throw new Error("Use a password with at least 10 characters.");
     if(password.length>128)throw new Error("Password must be 128 characters or fewer.");
     say("Creating the Owner login and sending the email verification code...");
+    pendingOwnerPassword=password;
     const result=await authClient.signUp.email({email,password,name});
     if(result?.error)throw new Error(result.error.message||"Owner registration failed.");
     el("ownerOtpPanel").hidden=false;
@@ -173,9 +175,8 @@ window.inetVerifyOwnerSetup=async()=>{
     let sessionResult=await authClient.getSession();
     let session=sessionResult?.data?.session;
     if(!session?.token){
-      const password=window.prompt("Email verified. Enter the password you just created to finish Owner activation:");
-      if(!password)throw new Error("Email verified. Sign in with your new Owner password to finish activation.");
-      const signed=await authClient.signIn.email({email:OWNER_EMAIL,password});
+      if(!pendingOwnerPassword)throw new Error("Email verified. Please sign in with the password you created to finish activation.");
+      const signed=await authClient.signIn.email({email:OWNER_EMAIL,password:pendingOwnerPassword});
       if(signed?.error)throw new Error(signed.error.message||"Owner sign-in failed.");
       sessionResult=await authClient.getSession();session=sessionResult?.data?.session;
     }
@@ -183,6 +184,7 @@ window.inetVerifyOwnerSetup=async()=>{
     const response=await fetch(API_BASE_URL+"/auth/bootstrap-owner",{method:"POST",headers:{Authorization:"Bearer "+session.token,"Content-Type":"application/json"},credentials:"omit",body:JSON.stringify({displayName:el("ownerSetupName").value.trim()})});
     const data=await response.json().catch(()=>({}));
     if(!response.ok)throw new Error(data.error||"Owner activation failed.");
+    pendingOwnerPassword="";
     setAdminPortal({...data.user,token:session.token});
     say("Owner account verified and activated. You now have Admin access.");
   }catch(error){say(error.message||"Owner verification failed.");}
