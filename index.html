@@ -798,4 +798,116 @@ function renderAll(){renderDash();renderStocks();renderOrders();renderCustomerOr
 /* Installable offline shell. The first successful visit caches the app shell. */
 if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('Offline shell registration failed',e)));}
 
-</script></body></html>
+</script><style id="inet-auth-styles">
+#inetAuthGate{position:fixed;inset:0;z-index:99999;background:linear-gradient(145deg,#102e25,#214d3b);display:flex;align-items:center;justify-content:center;padding:18px;font-family:inherit}
+#inetAuthGate[hidden]{display:none!important}
+.inet-auth-card{width:min(100%,420px);background:#fffdf7;border-radius:22px;padding:25px;box-shadow:0 18px 60px #0005;color:#18382d}
+.inet-auth-brand{text-align:center;margin-bottom:22px}.inet-auth-logo{font-size:34px}.inet-auth-brand h1{font-size:21px;margin:7px 0 4px}.inet-auth-brand p{font-size:12px;color:#718078;margin:0}
+.inet-auth-card h2{font-size:19px;margin:0 0 7px}.inet-auth-sub{font-size:12px;color:#6c7b73;margin:0 0 18px}
+.inet-auth-card label{display:block;font-size:12px;font-weight:700;margin:12px 0 5px}
+.inet-auth-card input{width:100%;box-sizing:border-box;padding:13px 12px;border:1px solid #d5dfd8;border-radius:10px;font:inherit;font-size:15px;background:white;color:#17372b}
+.inet-auth-card button{width:100%;border:0;border-radius:10px;padding:13px;margin-top:16px;background:#1d6549;color:white;font-weight:700;font-size:14px}
+.inet-auth-error{min-height:18px;color:#b42318;font-size:12px;margin-top:10px}.inet-auth-hint{font-size:11px;color:#748078;margin-top:14px;line-height:1.5}
+.inet-pin-input{text-align:center;letter-spacing:10px;font-size:24px!important;font-weight:700}
+</style>
+<div id="inetAuthGate" hidden>
+ <div class="inet-auth-card">
+  <div class="inet-auth-brand"><div class="inet-auth-logo">🏪</div><h1>INET CARENDERIA</h1><p>Secure Owner / Admin Portal</p></div>
+  <section id="inetAuthLogin">
+   <h2>Sign in</h2><p class="inet-auth-sub">Enter your username and password to continue.</p>
+   <label for="inetAuthUsername">Username</label><input id="inetAuthUsername" autocomplete="username" placeholder="Username" maxlength="32">
+   <label for="inetAuthPassword">Password</label><input id="inetAuthPassword" type="password" autocomplete="current-password" placeholder="Password">
+   <button id="inetAuthLoginBtn" type="button">Sign in</button>
+   <div class="inet-auth-error" id="inetAuthLoginError" role="alert"></div>
+   <p class="inet-auth-hint">First-time setup uses the temporary credentials provided by the Owner. You will be required to replace them immediately.</p>
+  </section>
+  <section id="inetAuthCredentials" hidden>
+   <h2>Set your new username and password</h2><p class="inet-auth-sub">Required on first login. The temporary login will stop working after this step.</p>
+   <label for="inetNewUsername">New username</label><input id="inetNewUsername" autocomplete="username" minlength="4" maxlength="32" placeholder="Choose a new username">
+   <label for="inetNewPassword">New password</label><input id="inetNewPassword" type="password" autocomplete="new-password" placeholder="At least 10 characters">
+   <label for="inetConfirmPassword">Confirm new password</label><input id="inetConfirmPassword" type="password" autocomplete="new-password" placeholder="Repeat new password">
+   <button id="inetSaveCredentials" type="button">Save and continue</button>
+   <div class="inet-auth-error" id="inetCredentialsError" role="alert"></div>
+  </section>
+  <section id="inetAuthPinSetup" hidden>
+   <h2>Create your six-digit PIN</h2><p class="inet-auth-sub">This PIN is separate from your password and is required for every Owner/Admin login.</p>
+   <label for="inetNewPin">Six-digit PIN</label><input id="inetNewPin" class="inet-pin-input" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6" placeholder="••••••">
+   <label for="inetConfirmPin">Confirm six-digit PIN</label><input id="inetConfirmPin" class="inet-pin-input" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6" placeholder="••••••">
+   <button id="inetSavePin" type="button">Save PIN and open dashboard</button>
+   <div class="inet-auth-error" id="inetPinSetupError" role="alert"></div>
+  </section>
+  <section id="inetAuthPin" hidden>
+   <h2>Enter your six-digit PIN</h2><p class="inet-auth-sub">Password accepted. Enter your Admin PIN to open the dashboard.</p>
+   <label for="inetLoginPin">Six-digit PIN</label><input id="inetLoginPin" class="inet-pin-input" type="password" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••">
+   <button id="inetVerifyPin" type="button">Verify PIN</button>
+   <div class="inet-auth-error" id="inetPinError" role="alert"></div>
+  </section>
+ </div>
+</div>
+<script id="inet-auth-client">
+(()=>{
+ const gate=document.getElementById("inetAuthGate");
+ if(!gate)return;
+ const api=(window.INET_API_BASE||"").replace(/\/$/,"");
+ const $=id=>document.getElementById(id);
+ const sections=["inetAuthLogin","inetAuthCredentials","inetAuthPinSetup","inetAuthPin"];
+ const show=name=>{sections.forEach(id=>$(id).hidden=id!==name);gate.hidden=false;};
+ const error=(id,msg)=>$(id).textContent=msg||"";
+ const request=async(path,body)=>{
+  const response=await fetch(api+"/api/auth/"+path,{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify(body||{})});
+  let data={};try{data=await response.json()}catch{}
+  if(!response.ok)throw new Error(data.error||"Unable to complete request.");
+  return data;
+ };
+ const unlock=()=>{
+  gate.hidden=true;
+  const role=$("role");if(role){role.value="Admin";role.dispatchEvent(new Event("change"));}
+ };
+ const login=async()=>{
+  error("inetAuthLoginError","");
+  try{
+   const data=await request("login",{username:$("inetAuthUsername").value,password:$("inetAuthPassword").value});
+   if(data.next==="credentials_pending")show("inetAuthCredentials");
+   else if(data.next==="pin_setup_pending")show("inetAuthPinSetup");
+   else if(data.next==="pin_pending")show("inetAuthPin");
+   else if(data.next==="authenticated"||data.next==="dashboard")unlock();
+   else throw new Error("Unexpected login state.");
+  }catch(e){error("inetAuthLoginError",e.message);}
+ };
+ $("inetAuthLoginBtn").addEventListener("click",login);
+ $("inetAuthPassword").addEventListener("keydown",e=>{if(e.key==="Enter")login();});
+ $("inetSaveCredentials").addEventListener("click",async()=>{
+  error("inetCredentialsError","");
+  try{await request("setup-credentials",{username:$("inetNewUsername").value,password:$("inetNewPassword").value,confirmPassword:$("inetConfirmPassword").value});show("inetAuthPinSetup");}
+  catch(e){error("inetCredentialsError",e.message);}
+ });
+ $("inetSavePin").addEventListener("click",async()=>{
+  error("inetPinSetupError","");
+  try{await request("setup-pin",{pin:$("inetNewPin").value,confirmPin:$("inetConfirmPin").value});unlock();}
+  catch(e){error("inetPinSetupError",e.message);}
+ });
+ $("inetVerifyPin").addEventListener("click",async()=>{
+  error("inetPinError","");
+  try{await request("pin",{pin:$("inetLoginPin").value});unlock();}
+  catch(e){$("inetLoginPin").value="";$("inetAuthUsername").value="";$("inetAuthPassword").value="";show("inetAuthLogin");error("inetAuthLoginError","PIN was incorrect or expired. Please sign in again.");}
+ });
+ const role=$("role");
+ if(role){
+  const originalChange=role.onchange;
+  role.addEventListener("change",()=>{
+   if(role.value==="Customer"){gate.hidden=true;return;}
+   gate.hidden=false;show("inetAuthLogin");
+  });
+ }
+ const start=async()=>{
+  if(role&&role.value==="Customer")return;
+  gate.hidden=false;show("inetAuthLogin");
+  try{
+   const r=await fetch(api+"/api/auth/me",{credentials:"include"});
+   if(r.ok){const data=await r.json();if(data.authenticated)unlock();}
+  }catch(e){error("inetAuthLoginError","Authentication server is not connected yet. Please try again when the server is online.");}
+ };
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
+})();
+</script>
+</body></html>
