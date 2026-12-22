@@ -378,11 +378,13 @@ main{max-width:980px;margin:auto;padding:13px 13px 90px}.welcome{background:line
 main{margin-left:184px!important}
 #menuToggle{display:none;background:#fff;color:#07512e;border:1px solid #dce7de;font-size:21px!important;padding:6px 11px!important;min-width:42px}
 @media(max-width:700px){
- .side-menu{top:0;bottom:0;width:245px;max-width:82vw;padding:18px 12px;transform:translateX(-105%);transition:transform .22s ease;z-index:42;box-shadow:6px 0 24px #0003}
- .side-menu.open{transform:translateX(0)}
- .side-overlay.show{display:block;position:fixed;inset:0;background:#0006;z-index:41}
- main{margin-left:0!important}
- #menuToggle{display:inline-flex;align-items:center;justify-content:center}
+ .side-menu{top:0;bottom:0;width:82px;max-width:none;padding:12px 5px;transform:none!important;transition:none;z-index:42;box-shadow:2px 0 10px #0002}
+ .side-menu>div:first-child{font-size:11px!important;text-align:center;padding:7px 1px 12px!important}
+ .side-menu button{flex-direction:column;justify-content:center;gap:4px;text-align:center;padding:8px 2px!important;margin:4px 0;min-height:64px;border-radius:10px;font-size:10px!important;line-height:1.15}
+ .side-menu button span{width:auto;font-size:23px!important}
+ .side-overlay{display:none!important}
+ main{margin-left:82px!important;padding-left:8px!important;padding-right:8px!important}
+ #menuToggle{display:none!important}
  header{z-index:40}
 }
 \n</style></head>
