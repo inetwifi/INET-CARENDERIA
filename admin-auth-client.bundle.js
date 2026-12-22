@@ -27960,6 +27960,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   var authClient = createAuthClient2(AUTH_BASE_URL);
   var adminIdentity = null;
   var busy = false;
+  var lastOneTimeCode = "";
   var el = (id) => document.getElementById(id);
   var say = (value) => {
     const node3 = el("adminAuthMessage");
@@ -27968,6 +27969,25 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   var staffSay = (value) => {
     const node3 = el("adminStaffMessage");
     if (node3) node3.textContent = value;
+    const copy = el("adminCopyCode");
+    if (copy) copy.hidden = true;
+    lastOneTimeCode = "";
+  };
+  function showOneTimeCode(message, code) {
+    lastOneTimeCode = String(code || "");
+    const node3 = el("adminStaffMessage");
+    if (node3) node3.textContent = message + " Code is visible only now; copy it and share privately.";
+    const copy = el("adminCopyCode");
+    if (copy) copy.hidden = !lastOneTimeCode;
+  }
+  window.inetAdminCopyCode = async () => {
+    if (!lastOneTimeCode) return;
+    try {
+      await navigator.clipboard.writeText(lastOneTimeCode);
+      staffSay("One-time code copied. Share it privately with the Staff member.");
+    } catch (error62) {
+      window.prompt("Copy this one-time code:", lastOneTimeCode);
+    }
   };
   async function getVerifiedAdmin() {
     const sessionResult = await authClient.getSession();
@@ -27980,7 +28000,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       credentials: "omit"
     });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error || "Admin authorization failed.");
+    if (!response.ok) throw new Error(response.status === 401 || response.status === 403 ? "This sign-in is not linked to an active, verified Admin/Owner account on the test branch." : data.error || "Admin authorization failed.");
     if (!["owner", "admin"].includes(String(data.user?.role || "").toLowerCase())) {
       throw new Error("This account is not authorized for the Admin portal.");
     }
@@ -28111,7 +28131,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         reset.disabled = true;
         try {
           const result = await api("/admin/staff/" + encodeURIComponent(staff.id) + "/reset", "POST", {});
-          staffSay("ONE-TIME RESET CODE for " + staff.registered_name + ": " + result.oneTimeResetCode + " \u2014 copy and give it privately to the Staff member. It expires in 30 minutes.");
+          await loadStaffAccounts();
+          showOneTimeCode("ONE-TIME RESET CODE for " + staff.registered_name + ". It expires in 30 minutes.", result.oneTimeResetCode);
         } catch (e) {
           staffSay(e.message);
         } finally {
@@ -28128,8 +28149,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
           rename.disabled = true;
           try {
             await api("/admin/staff/" + encodeURIComponent(staff.id) + "/username", "PATCH", { username: next });
-            staffSay("Username updated.");
             await loadStaffAccounts();
+            staffSay("Username updated.");
           } catch (e) {
             staffSay(e.message);
           } finally {
@@ -28152,8 +28173,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     try {
       const result = await api("/admin/staff", "POST", { registeredName: name2 });
       input2.value = "";
-      staffSay("ONE-TIME SETUP CODE for " + result.staff.registered_name + ": " + result.oneTimeSetupCode + " \u2014 copy and give it privately to the Staff member. It expires in 30 minutes.");
       await loadStaffAccounts();
+      showOneTimeCode("ONE-TIME SETUP CODE for " + result.staff.registered_name + ". It expires in 30 minutes.", result.oneTimeSetupCode);
     } catch (e) {
       staffSay(e.message);
     }
