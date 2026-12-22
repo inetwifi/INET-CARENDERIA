@@ -26,6 +26,35 @@
   window.inetCloseStaffLogin=()=>{
     const modal=byId("staffAuthModal"); modal.style.display="none"; modal.hidden=true;
   };
+  window.inetShowStaffAuthPanel=(panel)=>{
+    byId("staffActivatePanel").hidden=panel!=="activate";
+    byId("staffResetPanel").hidden=panel!=="reset";
+    byId("staffPasswordStep").hidden=true;
+    byId("staffPinStep").hidden=true;
+    message(panel==="activate"?"Ilagay ang registered name at one-time setup code.":"Ilagay ang registered name at Admin-approved reset code.");
+  };
+  window.inetStaffActivate=async()=>{
+    const username=byId("staffSetupName").value.trim(), setupCode=byId("staffSetupCode").value.trim();
+    const password=byId("staffSetupPassword").value, pin=byId("staffSetupPin").value;
+    if(!username||!setupCode||password.length<10||!/^\\d{6}$/.test(pin)){message("Kumpletuhin ang pangalan, setup code, 10+ character password at six-digit PIN.");return;}
+    try{
+      await post("/staff/activate",{username,setupCode,password,pin});
+      ["staffSetupCode","staffSetupPassword","staffSetupPin"].forEach(id=>byId(id).value="");
+      byId("staffActivatePanel").hidden=true;byId("staffPasswordStep").hidden=false;
+      byId("staffLoginName").value=username;message("Tapos na ang first-time setup. Maaari ka nang mag-login.");
+    }catch(e){message(e.message);}
+  };
+  window.inetStaffResetCredentials=async()=>{
+    const username=byId("staffResetName").value.trim(), resetCode=byId("staffResetCode").value.trim();
+    const password=byId("staffResetPassword").value, pin=byId("staffResetPin").value;
+    if(!username||!resetCode||password.length<10||!/^\\d{6}$/.test(pin)){message("Kumpletuhin ang pangalan, reset code, 10+ character password at six-digit PIN.");return;}
+    try{
+      await post("/staff/reset-credentials",{username,resetCode,password,pin});
+      ["staffResetCode","staffResetPassword","staffResetPin"].forEach(id=>byId(id).value="");
+      byId("staffResetPanel").hidden=true;byId("staffPasswordStep").hidden=false;
+      byId("staffLoginName").value=username;message("Na-update ang credentials. Mag-login gamit ang bagong password at PIN.");
+    }catch(e){message(e.message);}
+  };
   window.inetStaffPasswordLogin=async()=>{
     const username=byId("staffLoginName").value.trim();
     const password=byId("staffLoginPassword").value;
