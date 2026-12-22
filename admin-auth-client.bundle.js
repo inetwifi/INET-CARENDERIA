@@ -28023,6 +28023,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   }
   function setAdminPortal(user) {
     adminIdentity = user;
+    document.documentElement.classList.remove("portal-auth-gate", "portal-admin-entry");
     const role2 = el("role");
     if (![...role2.options].some((o) => o.value === "Admin")) role2.add(new Option("Admin", "Admin"));
     role2.value = "Admin";
