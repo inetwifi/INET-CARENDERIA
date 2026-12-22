@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - feature/staff-registration-auth
+    paths-ignore:
+      - 'neon/functions/api/build/**'
+      - 'admin-auth-client.bundle.js'
   pull_request:
     branches:
       - main
