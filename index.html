@@ -290,6 +290,83 @@ main{max-width:980px;margin:auto;padding:13px 13px 90px}.welcome{background:line
 
 /* INET_OFFLINE_FIRST_V1 */
 .offline-strip{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;margin:0 0 12px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:12px}.offline-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#16a34a;margin-right:6px}.offline-dot.off{background:#d97706}.sync-pill{font-weight:800;border-radius:20px;padding:5px 8px;background:#fff0bd;color:#765300}.offline-note{font-size:11px;color:var(--muted);margin-top:5px}
+
+/* INET CARENDERIA MOBILE READABILITY SCALE: target 50/100 */
+@media (max-width:700px){
+  body{font-size:15px!important;line-height:1.4}
+  header{padding:10px 12px;gap:8px}
+  .logo{font-size:28px!important}
+  .brand b{font-size:16px!important}
+  .brand small{font-size:11px!important}
+  .headright button,.headright select{font-size:13px!important;padding:9px 10px!important}
+  main{padding:11px 10px 92px!important}
+  .welcome{padding:14px!important}
+  .welcome h1{font-size:20px!important}
+  .welcome p,.date{font-size:12px!important}
+  .shortcut{font-size:13px!important;min-height:84px;padding:9px 6px}
+  .shortcut .ico{font-size:27px!important}
+  .panel{padding:12px!important;margin-bottom:11px}
+  .panel h2,.panelhead h2{font-size:18px!important}
+  .muted{font-size:12px!important;line-height:1.35}
+  .stat{padding:9px 5px}
+  .stat .ico{font-size:25px!important}
+  .stat small{font-size:12px!important}
+  .stat b{font-size:19px!important}
+  button{font-size:14px!important;padding:10px 12px!important;min-height:38px}
+  .toolbar{gap:8px}
+  .field,.toolbar input,.formgrid input,.formgrid select{font-size:15px!important;padding:11px!important;min-height:42px}
+  .formgrid{gap:10px}
+  .formgrid label{font-size:13px!important;margin-bottom:5px}
+  .formactions{gap:8px}
+  .stock-category-chips{gap:8px;padding:5px 1px 11px}
+  .stock-chip{font-size:13px!important;padding:9px 11px!important;border-radius:11px}
+  .stock-chip small{font-size:11px!important}
+  .stock-category-head{font-size:15px!important;padding:12px!important;min-height:44px}
+  .stock-category-head>span{font-size:12px!important}
+  .stock-chevron{font-size:19px!important}
+  .stock-detail-table{font-size:13px!important;min-width:590px}
+  .stock-detail-table th{font-size:12px!important;padding:10px 7px!important}
+  .stock-detail-table td{font-size:13px!important;padding:10px 7px!important}
+  .stock-detail-table .stockname{gap:8px;min-width:145px}
+  .stock-detail-table .stockname b{font-size:13px!important}
+  .stock-detail-table .thumb{width:42px!important;height:42px!important;min-width:42px!important;font-size:25px!important}
+  .qty-pill{font-size:13px!important;padding:7px 9px!important;min-width:40px}
+  .price-cell{font-size:13px!important}
+  .stock-adjust-controls button,.stock-edit{width:34px!important;height:34px!important;font-size:16px!important;padding:4px!important}
+  .stock-detail-table .mini,.stock-category .mini{font-size:12px!important;padding:7px 9px!important}
+  .request{gap:9px;padding:10px 0}
+  .request b{font-size:14px!important}
+  .request small{font-size:12px!important}
+  .request .thumb{width:42px!important;height:42px!important;font-size:25px!important}
+  .status{font-size:12px!important;padding:6px 9px}
+  .products{gap:9px}
+  .product{padding:9px}
+  .product .pic{height:72px!important;min-height:72px!important;max-height:72px!important;font-size:42px!important}
+  .product b{font-size:14px!important}
+  .product strong{font-size:15px!important}
+  .product small{font-size:12px!important}
+  .product button{font-size:13px!important}
+  .menuitem{font-size:14px!important;padding:10px 0}
+  .cartrow{font-size:14px!important;padding:10px 0}
+  .qty button{min-width:34px;min-height:34px}
+  .totalbar{font-size:18px!important;padding:12px}
+  table{font-size:13px!important}
+  th,td{font-size:12px!important;padding:9px 7px}
+  .bottom{padding:7px 4px calc(7px + env(safe-area-inset-bottom))!important}
+  .bottom button{font-size:11px!important;padding:6px 2px!important;min-height:48px}
+  .bottom button span{font-size:23px!important}
+  .txn-summary-id{font-size:13px!important}
+  .txn-summary-meta,.txn-expand-hint{font-size:11px!important}
+  .txn-summary-total{font-size:14px!important}
+}
+@media(max-width:380px){
+  .brand b{font-size:14px!important}
+  .headright select{max-width:92px}
+  .stock-detail-table{min-width:570px}
+  .bottom button{font-size:10px!important}
+}
+/* END MOBILE READABILITY SCALE */
+
 </style></head>
 <body>
 <header><div class="brand"><div class="logo">🏪</div><div><b>INET CARENDERIA</b><small>Karinderya Management</small></div></div><div class="headright"><span>🔔</span><input id="staffIdentity" class="field staff-only" style="display:none;width:92px" placeholder="Staff name"><button id="dutyToggle" class="staff-only" style="display:none;padding:7px 8px;font-size:10px" onclick="toggleDuty()">Start Duty</button><button id="openAdminLogin" class="light" type="button" onclick="inetOpenAdminLogin()">Admin Login</button><button id="openStaffLogin" class="light" type="button" onclick="inetOpenStaffLogin()">Staff Login</button><select id="role" class="field" aria-label="Portal"><option>Customer</option></select></div></header>
