@@ -43,7 +43,7 @@
   };
   window.inetStaffPinLogin=async()=>{
     const pin=byId("staffLoginPin").value;
-    if(!/^\\d{6}$/.test(pin)){message("Kailangan ang eksaktong six-digit PIN.");return;}
+    if(!/^\d{6}$/.test(pin)){message("Kailangan ang eksaktong six-digit PIN.");return;}
     const button=byId("staffPinStep").querySelector("button");
     button.disabled=true; message("Bine-verify ang PIN...");
     try{
