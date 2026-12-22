@@ -371,7 +371,7 @@ main{max-width:980px;margin:auto;padding:13px 13px 90px}.welcome{background:line
   <div><label>Staff registered name / username</label><input id="adminNewStaffName" class="field" placeholder="Enter staff full name" autocomplete="off"></div>
   <div class="formactions" style="align-items:end"><button type="button" onclick="inetAdminCreateStaff()">+ Register Staff</button></div>
  </div>
- <p id="adminStaffMessage" class="muted">Create staff accounts and securely issue one-time setup or reset codes.</p>
+ <p id="adminStaffMessage" class="muted">Create staff accounts and securely issue one-time setup or reset codes.</p><button id="adminCopyCode" type="button" class="light mini" hidden onclick="inetAdminCopyCode()">Copy one-time code</button>
  <div id="adminStaffList"></div>
 </div><div class="panelhead"><h2>👥 Live Staff on Duty</h2><span class="muted">Duty monitor</span></div><div class="panel"><div id="liveStaffList"></div></div><div class="panel"><div class="panelhead"><h2>📊 Sales by Staff — Today</h2></div><div id="staffSalesSummary"></div></div><div class="panel"><div class="panelhead"><h2>🧾 Recent Transactions</h2><button class="light mini" onclick="go('sales')">View Reports ›</button></div><div id="staffRecentTx"></div></div></section>
 </main>
