@@ -166,7 +166,7 @@ window.inetVerifyOwnerSetup=async()=>{
   const button=el("ownerVerifyButton");if(button)button.disabled=true;
   try{
     const otp=String(el("ownerSetupOtp").value||"").trim();
-    if(!/^\\d{6}$/.test(otp))throw new Error("Enter the six-digit code from the Owner email.");
+    if(!/^\d{6}$/.test(otp))throw new Error("Enter the six-digit code from the Owner email.");
     say("Verifying Owner email...");
     const verified=await authClient.emailOtp.verifyEmail({email:OWNER_EMAIL,otp});
     if(verified?.error)throw new Error(verified.error.message||"Email verification failed.");
