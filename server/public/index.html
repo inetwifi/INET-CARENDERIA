@@ -1,0 +1,913 @@
+<!doctype html>
+<html lang="fil">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light"><meta name="theme-color" content="#064b2b"><link rel="manifest" href="./manifest.webmanifest">
+<title>INET CARENDERIA — Simple V1</title>
+<style>
+:root{color-scheme:only light;--g:#064b2b;--g2:#087a39;--pale:#eaf5eb;--bg:#f5f8f5;--ink:#17251c;--muted:#68766d;--line:#dce7de;--white:#fff;--red:#c62828;--yellow:#ffca28;--blue:#1676c5}
+*{box-sizing:border-box}
+html,body{color-scheme:only light!important;background:#f5f8f5!important}
+body{margin:0;background:#f5f8f5!important;color:#17251c!important;font:15px system-ui,-apple-system,Segoe UI,Roboto,sans-serif}button,input,select{font:inherit}button{border:0;border-radius:12px;padding:11px 14px;background:var(--g2);color:white;font-weight:750;cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}.light{background:#fff;color:var(--g);border:1px solid var(--line)}.danger{background:#c62828}.warn{background:#f4b400;color:#222}.blue{background:var(--blue)}
+header{background:var(--g);color:white;padding:12px 15px;display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:0;z-index:10;box-shadow:0 2px 8px #0002}.brand{display:flex;align-items:center;gap:10px;min-width:0}.logo{font-size:30px}.brand b{display:block;font-size:17px;line-height:1.1}.brand small{opacity:.8;font-size:11px}.headright{display:flex;align-items:center;gap:8px}.headright select{max-width:125px}.field{color-scheme:only light;background:#fff!important;color:#17251c!important;border:1px solid var(--line);border-radius:10px;background:white;padding:10px;min-width:0;color:var(--ink)}
+main{max-width:980px;margin:auto;padding:13px 13px 90px}.welcome{background:linear-gradient(110deg,#07512e,#087a39);color:white;border-radius:18px;padding:17px;margin-bottom:13px;display:flex;justify-content:space-between;gap:10px;align-items:center}.welcome h1{font-size:21px;margin:0 0 4px}.welcome p{margin:0;font-size:12px;opacity:.9}.date{text-align:right;font-size:12px;white-space:nowrap}.shortcuts{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:13px}.shortcut{min-height:91px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;text-align:center;border-radius:15px;padding:10px;background:var(--g2);color:white;font-weight:800}.shortcut:nth-child(2){background:white;color:var(--g);border:1px solid var(--line)}.shortcut .ico{font-size:27px}
+.panel{background:#fff!important;color:#17251c!important;border:1px solid var(--line);border-radius:16px;padding:13px;margin-bottom:13px;box-shadow:0 2px 6px #173b2010}.panelhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.panel h2{font-size:17px;margin:0}.muted{color:var(--muted);font-size:12px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:0}.stat{text-align:center;padding:8px 4px;border-right:1px solid var(--line)}.stat:last-child{border:0}.stat .ico{font-size:23px}.stat small{display:block;font-size:11px;color:var(--muted)}.stat b{display:block;font-size:18px;color:var(--g);margin-top:3px}.stat.red b{color:var(--red)}
+.request{display:grid;grid-template-columns:48px 1.2fr 1fr auto;gap:9px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}.request:last-child{border:0}.thumb{width:46px;height:43px;border-radius:10px;background:#eff6ef;display:grid;place-items:center;font-size:28px}.request b{display:block;font-size:14px}.request small{color:var(--muted);font-size:11px}.status{font-size:11px;font-weight:800;padding:6px 9px;border-radius:20px;background:#fff0bd;color:#765300;white-space:nowrap}.status.approved{background:#d9f4df;color:#075c28}.status.rejected{background:#ffe0e0;color:#9d1515}
+.products{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}.product{background:#fff!important;color:#17251c!important;border:1px solid var(--line);border-radius:13px;padding:8px;text-align:center;min-width:0}.product .pic{height:65px;background:#f0f6f0;border-radius:10px;display:grid;place-items:center;font-size:38px}.product b{display:block;font-size:12px;margin:5px 0 2px}.product strong{font-size:13px}.product small{display:block;color:var(--g2);font-size:10px}.product button{padding:6px 10px;margin-top:6px;font-size:11px}
+.page{display:none}.page.active{display:block}.toolbar{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px}.toolbar input{flex:1;min-width:130px}.tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;font-size:13px;min-width:540px}th,td{text-align:left;padding:9px 7px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--muted);font-size:11px;background:#f6faf6}td .mini{padding:6px 8px;font-size:11px;border-radius:8px}.stockname{display:flex;align-items:center;gap:8px}.stockname .thumb{width:38px;height:36px;font-size:23px;flex:none}.formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.formgrid label{display:block;font-size:11px;color:var(--muted);margin-bottom:4px}.formgrid input,.formgrid select{width:100%}.formactions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.empty{text-align:center;color:var(--muted);padding:20px}.menuitem{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}.cartrow{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.qty{display:flex;align-items:center;gap:5px}.qty button{padding:4px 9px}.totalbar{display:flex;justify-content:space-between;padding:12px;background:#fff4a8;border-radius:10px;font-weight:850;font-size:18px;margin:10px 0}.bottom{position:fixed;bottom:0;left:0;right:0;background:#fff!important;color:#17251c!important;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:7px 5px calc(7px + env(safe-area-inset-bottom));z-index:9}.bottom button{background:transparent;color:#28372d;border-radius:10px;padding:5px 2px;font-size:10px}.bottom button span{display:block;font-size:20px}.bottom button.active{background:var(--g2);color:white}
+@media(max-width:600px){main{padding:10px 9px 88px}.brand b{font-size:15px}.brand small{font-size:10px}.logo{font-size:25px}.welcome{padding:14px}.welcome h1{font-size:18px}.date{font-size:10px}.shortcuts{gap:7px}.shortcut{min-height:82px;font-size:12px;padding:7px}.stats{grid-template-columns:repeat(2,1fr)}.stat:nth-child(2){border-right:0}.stat:nth-child(-n+2){border-bottom:1px solid var(--line)}.products{grid-template-columns:repeat(2,minmax(0,1fr))}.request{grid-template-columns:42px 1fr auto}.request .who{display:none}.request .thumb{width:40px;height:40px}.formgrid{grid-template-columns:1fr}.headright select{max-width:108px;padding:8px;font-size:12px}}
+
+/* COMPACT MOBILE LAYOUT V4 */
+@media (max-width:480px){ .bottom{grid-template-columns:repeat(6,minmax(0,1fr))!important} 
+  body{font-size:13px}
+  header{padding:8px 10px;gap:6px}
+  .brand{gap:7px}
+  .logo{font-size:22px}
+  .brand b{font-size:13px;line-height:1.05}
+  .brand small{font-size:9px}
+  .headright{gap:5px}
+  .headright select{max-width:88px;padding:7px 8px;font-size:11px}
+  main{padding:8px 8px 76px}
+  .welcome{padding:11px 12px;border-radius:14px;margin-bottom:9px;gap:6px}
+  .welcome h1{font-size:16px;margin-bottom:3px}
+  .welcome p{font-size:10px;line-height:1.25}
+  .date{font-size:9px;line-height:1.35}
+  .shortcuts{gap:6px;margin-bottom:9px}
+  .shortcut{min-height:70px;padding:6px 4px;border-radius:12px;font-size:10px;line-height:1.15}
+  .shortcut .ico{font-size:21px}
+  .panel{padding:9px;border-radius:13px;margin-bottom:9px}
+  .panelhead{gap:5px;margin-bottom:7px}
+  .panel h2,.panelhead h2{font-size:14px;line-height:1.2}
+  .muted{font-size:10px}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stat{padding:6px 3px}
+  .stat .ico{font-size:19px}
+  .stat small{font-size:9px;line-height:1.15}
+  .stat b{font-size:15px;margin-top:2px}
+  .products{gap:6px}
+  .product{padding:6px;border-radius:10px}
+  .product .pic{height:52px;font-size:29px}
+  .product b{font-size:10px;margin:4px 0 1px;line-height:1.15}
+  .product strong{font-size:11px}
+  .product small{font-size:9px}
+  button{font-size:11px;padding:8px 9px;border-radius:9px}
+  .toolbar{gap:5px;margin-bottom:7px}
+  .toolbar input{min-width:90px}
+  .field{font-size:12px;padding:8px;border-radius:8px}
+  .formgrid{gap:7px}
+  .formgrid label{font-size:10px;margin-bottom:3px}
+  .formactions{gap:6px;margin-top:7px}
+  .request{grid-template-columns:34px minmax(0,1fr) auto;gap:6px;padding:7px 0}
+  .request .thumb{width:32px;height:32px;font-size:20px}
+  .request b{font-size:11px}
+  .request small{font-size:9px}
+  .status{font-size:9px;padding:4px 6px}
+  .bottom{padding:5px 3px calc(5px + env(safe-area-inset-bottom))}
+  .bottom button{font-size:9px;padding:4px 1px;border-radius:8px}
+  .bottom button span{font-size:17px}
+  .totalbar{font-size:14px;padding:9px;margin:7px 0}
+  .cartrow{gap:5px;padding:6px 0}
+  .qty{gap:3px}
+  .qty button{padding:3px 7px}
+  table{font-size:10px;min-width:450px}
+  th,td{padding:7px 5px}
+}
+@media (max-width:360px){
+  .brand b{font-size:12px}
+  .headright select{max-width:78px}
+  .welcome h1{font-size:15px}
+  .date{font-size:8px}
+  .shortcut{font-size:9px;min-height:64px}
+  .stat b{font-size:14px}
+  .bottom button{font-size:8px}
+}
+
+
+/* FIX PRODUCT PHOTO SIZE: keep every uploaded image inside its menu card */
+.product{overflow:hidden}
+.product .pic{
+  height:65px;
+  min-height:65px;
+  max-height:65px;
+  overflow:hidden;
+  position:relative;
+  display:grid;
+  place-items:center;
+}
+.product .pic img,
+.product .pic img.product-photo{
+  display:block;
+  width:100%;
+  height:100%;
+  max-width:100%;
+  max-height:100%;
+  object-fit:cover;
+  object-position:center;
+  border-radius:10px;
+}
+@media(max-width:600px){
+  .product .pic{
+    height:56px;
+    min-height:56px;
+    max-height:56px;
+  }
+}
+
+
+/* COMPACT REPORTS: collapsed by default, expand only when tapped */
+#sales .panel{padding:8px;margin-bottom:8px}
+#sales .panel h2,#sales .panelhead h2{font-size:13px;margin:0}
+#sales .menuitem{padding:6px 0;font-size:11px}
+#sales .menuitem b{font-size:12px}
+#sales .muted{font-size:9px;line-height:1.25}
+.txn-details{border:1px solid #e2e8e4;border-radius:10px;margin:6px 0;background:#fff;overflow:hidden}
+.txn-details summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;cursor:pointer}
+.txn-details summary::-webkit-details-marker{display:none}
+.txn-summary-main{min-width:0;display:flex;flex-direction:column;gap:2px}
+.txn-summary-id{font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.txn-summary-meta{font-size:9px;color:#748078;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.txn-summary-total{font-size:12px;font-weight:700;white-space:nowrap}
+.txn-expand-hint{font-size:9px;color:#087a39;white-space:nowrap}
+.txn-body{padding:7px 9px 9px;border-top:1px solid #e6ece8}
+.txn-body table{width:100%;min-width:0!important;font-size:10px;table-layout:fixed}
+.txn-body th,.txn-body td{padding:5px 3px;overflow-wrap:anywhere}
+.txn-body th:first-child,.txn-body td:first-child{width:38%}
+.txn-body .muted{font-size:9px}
+.txn-body .mini{font-size:10px;padding:5px 8px}
+#reportSearch,#reportDate{font-size:10px;padding:7px}
+
+
+/* INVENTORY CATEGORY GROUPING */
+.stock-category{border:1px solid #e1e8e3;border-radius:11px;overflow:hidden;margin:8px 0;background:#fff}
+.stock-category-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;background:#edf5ef;color:#075334;font-size:12px}
+.stock-category-head span{font-size:9px;color:#65756b}
+.stock-category table{width:100%;min-width:520px;border-collapse:collapse;font-size:10px}
+.stock-category th,.stock-category td{padding:7px 5px}
+.stock-category .stockname{gap:6px}
+.stock-category .thumb{width:34px;height:34px;min-width:34px;font-size:19px}
+.stock-category .mini{font-size:9px;padding:4px 6px}
+.stock-category .staff-stock-table{min-width:280px}
+
+
+.category-add-row{display:flex;gap:6px;margin-top:6px;align-items:center}
+.category-add-row .field{min-width:0;flex:1;font-size:12px;padding:7px}
+.category-add-row button{white-space:nowrap;font-size:10px;padding:7px 9px}
+
+
+/* V11 ADMIN INVENTORY: compact category tabs, quantity, price and quick stock controls */
+.stock-category-chips{display:flex;gap:6px;overflow-x:auto;padding:3px 1px 9px;scrollbar-width:thin}
+.stock-chip{flex:0 0 auto;border:1px solid #dce7df;background:#fff;color:#174b35;border-radius:10px;padding:7px 9px;font-size:10px;font-weight:700;white-space:nowrap}
+.stock-chip small{font-size:9px;color:#718078;margin-left:2px}
+.stock-chip.active{background:#087a39;color:#fff;border-color:#087a39}
+.stock-chip.active small{color:#e4f6eb}
+.stock-category{border:1px solid #dce7df;border-radius:12px;overflow:hidden;margin:8px 0;background:#fff}
+.stock-category-head{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;border:0;border-radius:0;background:#edf6ef;color:#075334;padding:10px 11px;text-align:left;font-size:12px}
+.stock-category-head>span{font-size:10px;color:#63746a;white-space:nowrap}
+.stock-chevron{font-size:16px;margin-left:5px}
+.stock-table-wrap{width:100%;overflow-x:auto}
+.stock-detail-table{width:100%;min-width:570px;border-collapse:collapse;font-size:10px}
+.stock-detail-table th{background:#f4f8f5;color:#65736a;text-align:left;font-size:9px;padding:8px 5px;white-space:nowrap}
+.stock-detail-table td{border-top:1px solid #e5ebe7;padding:7px 5px;vertical-align:middle;white-space:nowrap}
+.stock-detail-table .stockname{display:flex;align-items:center;gap:6px;min-width:125px;white-space:normal}
+.stock-detail-table .thumb{width:34px;height:34px;min-width:34px;font-size:18px;border-radius:9px}
+.stock-detail-table .stockname b{font-size:10px;line-height:1.2}
+.qty-pill{display:inline-block;background:#e8f6e9;color:#145d31;border-radius:8px;padding:5px 7px;min-width:35px;text-align:center;font-size:11px}
+.price-cell{font-weight:700;font-size:10px}
+.stock-adjust-controls{display:flex;gap:4px;align-items:center}
+.stock-adjust-controls button,.stock-edit{width:27px;height:27px;min-width:27px;border:0;border-radius:7px;font-size:16px;font-weight:800;line-height:1}
+.qty-minus{background:#fff0f0;color:#c62828;border:1px solid #efc5c5!important}
+.qty-plus{background:#087a39;color:#fff}
+.stock-edit{background:#e8f1ff;color:#1769aa;border:1px solid #c5dcfa}
+.stock-section-total{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#f0f8ef;color:#155b32;padding:8px 10px;font-size:10px}
+.stock-section-total span{color:#63746a;font-size:9px;white-space:nowrap}
+@media(max-width:600px){
+ #inventory .panel{padding:10px}
+ #inventory .toolbar{gap:5px;flex-wrap:wrap}
+ #inventory #stockSearch{flex:1 1 100%;min-width:100%}
+ #inventory #stockFilter{flex:1 1 100%;min-width:100%;font-size:11px}
+ .stock-detail-table{min-width:555px}
+}
+
+
+.stock-name-autocomplete{position:relative}
+.stock-name-suggestions{position:absolute;z-index:1000;top:calc(100% + 3px);left:0;right:0;max-height:230px;overflow-y:auto;background:#fff;border:1px solid #d7e4dc;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.16);padding:4px}
+.stock-suggestion{display:flex;align-items:center;gap:9px;width:100%;padding:9px 8px;border:0;border-bottom:1px solid #edf1ee;background:#fff;text-align:left;color:#1d2b24}
+.stock-suggestion:last-child{border-bottom:0}
+.stock-suggestion:active{background:#e8f5eb}
+.stock-suggestion-icon{width:34px;height:34px;display:grid;place-items:center;background:#eff7f0;border-radius:9px;font-size:20px;flex:0 0 34px}
+.stock-suggestion-copy{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.stock-suggestion-copy b{font-size:12px;line-height:1.2}
+.stock-suggestion-copy small{font-size:10px;color:#758078}
+.stock-suggestion-arrow{font-size:22px;color:#087a39}
+
+
+.menu-name-autocomplete{position:relative}
+.menu-name-suggestions{position:absolute;z-index:1000;top:calc(100% + 3px);left:0;right:0;max-height:230px;overflow-y:auto;background:#fff;border:1px solid #d7e4dc;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.16);padding:4px}
+.menu-suggestion{display:flex;align-items:center;gap:9px;width:100%;padding:9px 8px;border:0;border-bottom:1px solid #edf1ee;background:#fff;text-align:left;color:#1d2b24}
+.menu-suggestion:last-child{border-bottom:0}
+.menu-suggestion:active{background:#e8f5eb}
+.menu-suggestion-icon{width:34px;height:34px;display:grid;place-items:center;background:#eff7f0;border-radius:9px;font-size:20px;flex:0 0 34px}
+.menu-suggestion-copy{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.menu-suggestion-copy b{font-size:12px;line-height:1.2}
+.menu-suggestion-copy small{font-size:10px;color:#758078}
+.menu-suggestion-arrow{font-size:22px;color:#087a39}
+
+
+.inventory-search-autocomplete{position:relative;flex:1 1 100%;min-width:100%}
+.inventory-search-autocomplete>#stockSearch{width:100%;box-sizing:border-box}
+.inventory-search-suggestions{position:absolute;z-index:1200;top:calc(100% + 3px);left:0;right:0;max-height:250px;overflow-y:auto;background:#fff;border:1px solid #d7e4dc;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:4px}
+.inventory-search-suggestion{display:flex;align-items:center;gap:9px;width:100%;padding:9px 8px;border:0;border-bottom:1px solid #edf1ee;background:#fff;text-align:left;color:#1d2b24}
+.inventory-search-suggestion:last-child{border-bottom:0}
+.inventory-search-suggestion:active{background:#e8f5eb}
+.inventory-search-suggestion-icon{width:34px;height:34px;display:grid;place-items:center;background:#eff7f0;border-radius:9px;font-size:20px;flex:0 0 34px}
+.inventory-search-suggestion-copy{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.inventory-search-suggestion-copy b{font-size:12px;line-height:1.2}
+.inventory-search-suggestion-copy small{font-size:10px;color:#758078}
+.inventory-search-suggestion-arrow{font-size:22px;color:#087a39}
+
+
+.universal-search-wrap{position:relative;flex:1 1 100%;min-width:0;width:100%}
+.universal-search-wrap>.field{width:100%;box-sizing:border-box}
+.universal-search-suggestions{position:absolute;z-index:1250;top:calc(100% + 3px);left:0;right:0;max-height:250px;overflow-y:auto;background:#fff;border:1px solid #d7e4dc;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:4px}
+.universal-search-option{display:flex;align-items:center;gap:9px;width:100%;padding:9px 8px;border:0;border-bottom:1px solid #edf1ee;background:#fff;text-align:left;color:#1d2b24}
+.universal-search-option:last-child{border-bottom:0}
+.universal-search-option:active{background:#e8f5eb}
+.universal-search-icon{width:34px;height:34px;display:grid;place-items:center;background:#eff7f0;border-radius:9px;font-size:19px;flex:0 0 34px}
+.universal-search-copy{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.universal-search-copy b{font-size:12px;line-height:1.2}
+.universal-search-copy small{font-size:10px;color:#758078}
+.universal-search-arrow{font-size:22px;color:#087a39}
+
+
+.icon-actions{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.icon-picker-row{display:flex;align-items:center;gap:8px;margin-top:6px}
+.icon-picker-preview{width:42px;height:42px;display:grid;place-items:center;background:#eff7f0;border:1px solid #dce7df;border-radius:10px;font-size:24px;overflow:hidden}
+.icon-picker-preview img{width:30px;height:30px;object-fit:contain}
+.icon-storage-modal{position:fixed;inset:0;z-index:5000;display:flex;align-items:flex-end;justify-content:center}
+.icon-storage-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.55)}
+.icon-storage-sheet{position:relative;width:min(100%,680px);max-height:88vh;overflow:auto;background:#f7faf7;border-radius:18px 18px 0 0;padding:14px;box-shadow:0 -8px 30px rgba(0,0,0,.2)}
+.icon-storage-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.icon-storage-head>div{display:flex;flex-direction:column;gap:3px}
+.icon-storage-head b{font-size:15px;color:#075334}
+.icon-storage-head small{font-size:11px;color:#68776e}
+.icon-close{border:0;background:#e9f0eb;border-radius:50%;width:34px;height:34px;font-size:17px}
+.icon-storage-tabs{display:flex;gap:6px;margin-bottom:12px}
+.icon-storage-tabs button{flex:1;border:1px solid #d7e4dc;background:#fff;color:#174b35;border-radius:9px;padding:9px;font-size:12px;font-weight:700}
+.icon-storage-tabs button.active{background:#087a39;color:#fff;border-color:#087a39}
+.icon-search-row{display:flex;gap:6px;margin-bottom:6px}
+.icon-search-row .field{flex:1;min-width:0}
+.icon-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:12px 0;max-height:42vh;overflow:auto}
+.icon-result{position:relative;min-width:0;border:1px solid #dce7df;background:#fff;border-radius:10px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;color:#24352b}
+.icon-result img{width:34px;height:34px;object-fit:contain}
+.icon-result small{font-size:9px;max-width:100%;overflow-wrap:anywhere;text-align:center}
+.icon-result>b{font-size:10px;color:#087a39}
+.icon-result.saved{padding:0;display:block}
+.icon-use{width:100%;height:100%;min-height:88px;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:8px 4px}
+.icon-use img{width:34px;height:34px;object-fit:contain}
+.icon-use small{font-size:9px;max-width:100%;overflow-wrap:anywhere}
+.icon-use b{font-size:10px;color:#087a39}
+.icon-delete{position:absolute;top:2px;right:2px;width:20px;height:20px;padding:0;border:0;border-radius:50%;background:#ffe9e9;color:#b42318;font-size:14px}
+.icon-upload-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.icon-upload-label{display:inline-flex;align-items:center;cursor:pointer}
+.icon-storage-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid #dce7df;padding-top:10px;font-size:11px}
+.thumb img{width:100%;height:100%;object-fit:contain}
+.product .pic img{width:100%;height:100%;object-fit:contain}
+@media(max-width:380px){.icon-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.icon-actions button{font-size:9px;padding:6px}}
+
+
+.icon-result.icon-load-failed:before{content:"◇";display:grid;place-items:center;width:34px;height:34px;border:1px dashed #aab9af;border-radius:8px;color:#718078;font-size:25px}
+.icon-result img{display:block}
+
+
+#iconOnlineResults>.empty,#iconOnlineResults>.muted{grid-column:1/-1;width:100%;box-sizing:border-box;padding:18px 12px;text-align:center;line-height:1.45}
+#iconOnlineResults{grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}
+.icon-storage-head small{max-width:90%;line-height:1.35}
+
+
+#iconOnlinePanel .icon-search-row button{white-space:nowrap;font-size:12px;padding:10px 12px}
+
+.master-version{position:absolute;left:-9999px}@media(max-width:600px){#dataBackupPanel .formactions{display:flex;flex-wrap:wrap}#dataBackupPanel .formactions button{flex:1 1 45%;font-size:11px;padding:9px}}
+
+/* INET_OFFLINE_FIRST_V1 */
+.offline-strip{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;margin:0 0 12px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:12px}.offline-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#16a34a;margin-right:6px}.offline-dot.off{background:#d97706}.sync-pill{font-weight:800;border-radius:20px;padding:5px 8px;background:#fff0bd;color:#765300}.offline-note{font-size:11px;color:var(--muted);margin-top:5px}
+</style></head>
+<body>
+<header><div class="brand"><div class="logo">🏪</div><div><b>INET CARENDERIA</b><small>Karinderya Management</small></div></div><div class="headright"><span>🔔</span><input id="staffIdentity" class="field staff-only" style="display:none;width:92px" placeholder="Staff name"><button id="dutyToggle" class="staff-only" style="display:none;padding:7px 8px;font-size:10px" onclick="toggleDuty()">Start Duty</button><select id="role" class="field" aria-label="Portal"><option>Admin</option><option>Staff</option><option>Customer</option></select></div></header>
+<main>
+<div class="offline-strip" id="offlineStatus"><div><span class="offline-dot" id="offlineDot"></span><b id="offlineLabel">Local mode ready</b><div class="offline-note">Sales and requests save on this device first. Internet is only needed to sync.</div></div><span class="sync-pill" id="pendingCount">0 pending</span></div>
+<section id="store" class="page"><div class="welcome"><div><h1>🍗 INET CARENDERIA</h1><p>Customer Online Order • Demo</p></div><div class="date">Order here</div></div><div class="panel"><div class="panelhead"><h2>🍽️ Available Menu</h2><span class="muted">Choose your food</span></div><div id="customerMenu" class="products"></div></div><div class="panel"><div class="panelhead"><h2>🛒 Your Order</h2><button class="light mini" onclick="customerCart=[];renderCustomerStore()">Clear</button></div><div id="customerCart"></div><div class="totalbar"><span>Total</span><span id="customerTotal">₱0.00</span></div><div class="formgrid"><div><label>Your name</label><input id="customerName" class="field" autocomplete="name" placeholder="Full name"></div><div><label>Cellphone number</label><input id="customerPhone" class="field" type="tel" autocomplete="tel" placeholder="09XXXXXXXXX"></div><div style="grid-column:1/-1"><label>Delivery address / Pickup note</label><input id="customerAddress" class="field" placeholder="Address or Pickup"></div></div><div class="formactions"><button onclick="submitCustomerOrder()">✓ Place Order</button></div><small class="muted">Demo only: order is saved on this device. No online payment is collected.</small></div></section>
+<section id="dashboard" class="page active">
+ <div class="welcome"><div><h1>Magandang Araw, <span id="roleName">Admin</span>!</h1><p>INET CARENDERIA • Store Management</p></div><div class="date">📅 <span id="today"></span><br>🕒 <span id="clock"></span></div></div>
+ <div class="shortcuts"><button class="shortcut" onclick="go('inventory')"><span class="ico">📦</span>Inventory / Stocks</button><button class="shortcut" onclick="go('orders')"><span class="ico">🛒</span>Stock Orders</button><button class="shortcut" onclick="go('pos')"><span class="ico">🧾</span>POS / Cashier</button></div>
+ <div class="panel"><div class="panelhead"><h2>📊 Today's Summary</h2></div><div class="stats"><div class="stat"><span class="ico">🛒</span><small>Today's Sales</small><b id="dashSales">₱0.00</b></div><div class="stat"><span class="ico">📦</span><small>Items Sold</small><b id="dashSold">0</b></div><div class="stat"><span class="ico">📋</span><small>Stock Requests</small><b id="dashRequests">0</b></div><div class="stat red"><span class="ico">⚠️</span><small>Low Stock</small><b id="dashLow">0</b></div></div></div>
+ <div class="panel"><div class="panelhead"><h2>📋 Recent Stock Requests</h2><button class="light mini" onclick="go('orders')">View All ›</button></div><div id="recentRequests"></div></div>
+ <div class="panel"><div class="panelhead"><h2>🍲 Today's Sales (Top Menu)</h2><button class="light mini" onclick="go('menu')">View All ›</button></div><div id="topMenu" class="products"></div></div>
+ <div class="panel admin-only" id="dataBackupPanel">
+ <div class="panelhead"><h2>💾 Data Backup & Restore</h2><span class="muted">Admin only</span></div>
+ <p class="muted">I-backup ang stocks, sections, menu, icon storage, stock requests, sales transactions at duty records para may kopya ka kapag nagpalit o nag-reset ng cellphone.</p>
+ <div class="formactions">
+  <button type="button" onclick="exportMasterBackup()">⬇ Download Full Backup</button>
+  <button type="button" class="light" onclick="document.getElementById('restoreBackupFile').click()">↥ Restore Backup</button>
+  <input id="restoreBackupFile" type="file" accept=".json,application/json" hidden onchange="restoreMasterBackup(this.files[0])">
+ </div>
+ <small id="backupStatus" class="muted">Automatic save: this browser/device local storage. Download a backup regularly.</small>
+</div>
+</section>
+<section id="inventory" class="page"><div class="panelhead"><h2>📦 Inventory / Stocks</h2><div class="icon-actions"><button class="light mini admin-only" onclick="openIconStorage('stock')">🗂 Icon Storage</button><button class="admin-only" onclick="openStockForm()">+ Add Stock</button></div></div><div class="panel"><div class="toolbar"><div class="inventory-search-autocomplete"><input id="stockSearch" class="field" placeholder="Search stock..." autocomplete="off" oninput="renderStocks();showInventorySearchSuggestions()" onfocus="showInventorySearchSuggestions()"><div id="inventorySearchSuggestions" class="inventory-search-suggestions" style="display:none"></div></div><select id="stockFilter" class="field" onchange="renderStocks()"><option>All Sections</option></select><button class="blue admin-only" onclick="stockAdjust('in')">Stock In</button><button class="warn admin-only" onclick="stockAdjust('out')">Stock Out</button></div><div id="stockCategoryChips" class="stock-category-chips"></div><div id="stockTable" class="tablewrap"></div><p id="staffStockNote" class="muted" style="display:none;margin:10px 0 0">Live remaining stock only. Walang presyo at walang edit o delete access.</p></div><div class="panel admin-only" id="stockEditor"><h2 id="stockFormTitle">Add Stock</h2><div class="formgrid"><div><label>Item name</label><div class="stock-name-autocomplete"><input id="stockName" class="field" placeholder="Type product name..." autocomplete="off" oninput="showStockSuggestions()" onfocus="showStockSuggestions()"><div id="stockNameSuggestions" class="stock-name-suggestions" style="display:none"></div></div></div><div><label>Stock section</label><select id="stockCategory" class="field"></select><div class="category-add-row"><input id="newStockCategory" class="field" placeholder="Bagong section name"><button type="button" class="mini" onclick="addStockCategory()">+ Add Section</button></div><small class="muted">Admin lang ang puwedeng gumawa o magpalit ng section. Piliin ang section para mailipat ang item.</small></div><div><label>Picture / Icon</label><select id="stockEmoji" class="field"><option>🥩</option><option>🐟</option><option>🍆</option><option>🥬</option><option>🥚</option><option>🌭</option><option>🥓</option><option>🧅</option><option>🥕</option><option>🧄</option><option>🍚</option><option>🧂</option><option>🍗</option><option>🥫</option></select><input type="hidden" id="stockCustomIcon"><div class="icon-picker-row"><span id="stockIconPreview" class="icon-picker-preview">🥩</span><button type="button" class="light mini" onclick="openIconStorage('stock')">Choose from Icon Storage</button></div></div><div><label>Quantity</label><input id="stockQty" type="number" min="0" step="0.01" class="field" placeholder="0"></div><div><label>Unit</label><select id="stockUnit" class="field"><option>kls</option><option>kg</option><option>pack</option><option>pcs</option><option>balls</option><option>liters</option><option>kl</option></select></div><div><label>Price per unit (₱)</label><input id="stockPrice" type="number" min="0" step="0.01" class="field" placeholder="0.00"></div></div><div class="formactions"><button onclick="saveStock()">Save Stock</button><button class="light" onclick="clearStockForm()">Cancel</button></div></div></section>
+<section id="orders" class="page"><div class="panelhead"><h2>🛒 Stock Orders</h2><button onclick="openOrderForm()">+ New Request</button></div><div class="panel"><div class="panelhead"><h2>🛍️ Customer Online Orders</h2><span class="muted">Orders on this device</span></div><div id="customerOrdersList"></div></div><div class="panel"><div id="ordersList"></div></div><div class="panel"><h2>New Stock Request</h2><div class="formgrid"><div><label>Stock item</label><select id="orderItem" class="field"></select></div><div><label>Quantity requested</label><input id="orderQty" type="number" min="0.01" step="0.01" class="field" value="1"></div></div><div class="formactions"><button onclick="addOrder()">Submit Request</button></div></div></section>
+<section id="pos" class="page"><div class="panelhead"><h2>🧾 POS / Cashier</h2><span class="muted">Pili ng paninda</span></div><div class="panel staff-only" id="staffMenuAdd"><h2>➕ Add Paninda</h2><p class="muted">Staff ang maglalagay ng pangalan, selling price at picture ng paninda.</p><div class="formgrid"><div><label>Pangalan ng paninda</label><input id="staffMenuName" class="field" placeholder="Hal. Fried Chicken"></div><div><label>Selling price (₱)</label><input id="staffMenuPrice" type="number" min="0.01" step="0.01" class="field" placeholder="0.00"></div><div><label>Picture ng paninda</label><input id="staffMenuPhoto" class="field" type="file" accept="image/*" capture="environment"></div></div><div class="formactions"><button onclick="staffAddMenu()">Save Paninda</button></div></div><div class="panel"><div class="toolbar"><div class="universal-search-wrap"><input id="menuSearch" class="field" placeholder="Search menu..." autocomplete="off" oninput="renderPOSMenu();showMenuSearchSuggestions()" onfocus="showMenuSearchSuggestions()"><div id="menuSearchSuggestions" class="universal-search-suggestions" style="display:none"></div></div></div><div id="posMenu" class="products"></div></div><div class="panel"><div class="panelhead"><h2>Current Order</h2><button class="danger mini" onclick="cart=[];renderCart()">Clear</button></div><div id="cartList"></div><div class="totalbar"><span>Total</span><span id="cartTotal">₱0.00</span></div><label class="muted">Cash Received (₱)</label><input id="cash" type="number" min="0" class="field" style="width:100%;margin:5px 0" oninput="renderCart()" placeholder="0.00"><div class="panelhead"><b id="change">Sukli: ₱0.00</b><button onclick="checkout()">✓ Confirm Sale</button></div><div id="receipt" class="muted"></div></div></section>
+<section id="menu" class="page"><div class="panelhead"><h2>🍲 Menu / Paninda</h2><div class="icon-actions"><button class="light mini admin-only" onclick="openIconStorage('menu')">🗂 Icon Storage</button><button onclick="openMenuForm()">+ Add Menu</button></div></div><div class="panel"><div class="formgrid"><div><label>Menu name</label><div class="menu-name-autocomplete"><input id="menuName" class="field" placeholder="Type dish / product name..." autocomplete="off" oninput="showMenuSuggestions()" onfocus="showMenuSuggestions()"><div id="menuNameSuggestions" class="menu-name-suggestions" style="display:none"></div></div></div><div><label>Picture / Icon</label><select id="menuEmoji" class="field"><option>🍲</option><option>🍗</option><option>🥘</option><option>🍛</option><option>🍜</option><option>🥬</option><option>🍚</option><option>🥚</option><option>🥤</option></select><input type="hidden" id="menuCustomIcon"><div class="icon-picker-row"><span id="menuIconPreview" class="icon-picker-preview">🍲</span><button type="button" class="light mini" onclick="openIconStorage('menu')">Choose from Icon Storage</button></div></div><div><label>Price (₱)</label><input id="menuPrice" type="number" min="0" class="field" placeholder="0.00"></div></div><div class="formactions"><button onclick="saveMenu()">Save Menu</button></div></div><div class="panel"><div id="menuList" class="products"></div></div></section>
+<section id="sales" class="page"><div class="panelhead"><h2>📊 Transaction Reports</h2></div><div class="panel"><div class="toolbar"><div class="universal-search-wrap"><input id="reportSearch" class="field" placeholder="Search transaction / staff..." autocomplete="off" oninput="renderSales();showReportSearchSuggestions()" onfocus="showReportSearchSuggestions()"><div id="reportSearchSuggestions" class="universal-search-suggestions" style="display:none"></div></div><input id="reportDate" class="field" type="date" onchange="renderSales()"></div><div class="stats"><div class="stat"><small>Transactions</small><b id="reportCount">0</b></div><div class="stat"><small>Total Sales</small><b id="reportTotal">₱0.00</b></div></div></div><div class="panel"><h2>Sales by Staff</h2><div id="reportStaffSummary"></div></div><div class="panel"><h2>Transaction Details</h2><div id="salesList"></div></div></section>
+<section id="staff" class="page"><div class="panelhead"><h2>👥 Live Staff on Duty</h2><span class="muted">Duty monitor</span></div><div class="panel"><div id="liveStaffList"></div></div><div class="panel"><div class="panelhead"><h2>📊 Sales by Staff — Today</h2></div><div id="staffSalesSummary"></div></div><div class="panel"><div class="panelhead"><h2>🧾 Recent Transactions</h2><button class="light mini" onclick="go('sales')">View Reports ›</button></div><div id="staffRecentTx"></div></div></section>
+</main>
+<nav class="bottom" id="bottomNav" style="grid-template-columns:repeat(6,minmax(0,1fr))"><button class="active admin-only" data-go="dashboard" onclick="go('dashboard')"><span>⌂</span>Home</button><button data-go="inventory" onclick="go('inventory')"><span>📦</span>Stocks</button><button data-go="orders" onclick="go('orders')"><span>🛒</span>Orders</button><button data-go="pos" onclick="go('pos')"><span>🧾</span>POS</button><button class="admin-only" data-go="staff" onclick="go('staff')"><span>👥</span>Staff</button><button class="admin-only" data-go="sales" onclick="go('sales')"><span>📊</span>Reports</button></nav>
+
+<div id="iconStorageModal" class="icon-storage-modal" style="display:none">
+ <div class="icon-storage-backdrop" onclick="closeIconStorage()"></div>
+ <section class="icon-storage-sheet" role="dialog" aria-modal="true" aria-label="Icon Storage">
+  <div class="icon-storage-head"><div><b>🗂 INET ICON STORAGE</b><small>Search across all Iconify icon collections, save and reuse.</small></div><button class="icon-close" onclick="closeIconStorage()">✕</button></div>
+  <div class="icon-storage-tabs"><button id="iconTabOnline" class="active" onclick="setIconTab('online')">🌐 Search Online</button><button id="iconTabSaved" onclick="setIconTab('saved')">📦 Saved Icons</button></div>
+  <div id="iconOnlinePanel">
+   <div class="icon-search-row"><input id="iconSearchInput" class="field" placeholder="Search Google Images: chicken, fish, rice..." onkeydown="if(event.key==='Enter')searchGoogleImages()"><button onclick="searchGoogleImages()">Search Chrome</button></div>
+   <small class="muted">Opens Google Images in Chrome. Choose an image, download it, then upload it under Saved Icons.</small>
+   <button type="button" class="light mini" style="width:100%;margin-top:8px" onclick="searchGoogleWeb()">🔎 Search Google Web</button>
+   <div id="iconOnlineResults" class="icon-grid"></div>
+  </div>
+  <div id="iconSavedPanel" style="display:none">
+   <div class="icon-upload-row"><label class="light mini icon-upload-label">＋ Upload icon/image <input id="iconUploadInput" type="file" accept="image/*,.svg" hidden onchange="uploadIconToStorage(this.files[0])"></label><span class="muted">Saved icons stay on this device.</span></div>
+   <div id="iconSavedResults" class="icon-grid"></div>
+  </div>
+  <div class="icon-storage-foot"><span id="iconStorageStatus" class="muted">Choose an icon to save or use.</span><button class="light mini" onclick="closeIconStorage()">Close</button></div>
+ </section>
+</div>
+<script>
+const KEY='inet_carenderia_simple_v1';
+const seed={stocks:[['Isda Andohaw','🐟',3,'kls',280],['Baboy Pata','🥩',3,'kls',240],['Baka Ribs','🥩',2,'kls',420],['Talong','🍆',2,'kls',80],['Batong','🌿',2,'kls',70],['Belley (Pork Belly)','🥓',3,'kls',340],['Sili Espada','🐟',1,'kilo',320],['Atsal','🐟',1,'kilo',290],['Hotdog','🌭',1,'pack',95],['Ham','🥓',3,'packs',120],['Petchay','🥬',2,'kls',60],['Repolyo','🥬',2,'balls',70],['Ologbate (Liver)','🫀',2,'kls',180],['Chop Suey','🥕',2,'kls',90],['Penakbet','🥬',2,'kls',85],['Pork Cube','🥩',0,'kls',320],['Magic Sarap','🧂',1,'pack',12],['Ginamay Baboy','🥩',1,'kl',300]].map((x,i)=>({id:i+1,name:x[0],emoji:x[1],qty:x[2],unit:x[3],price:x[4]})),menu:[['Tinolang Manok','🍲',80],['Adobong Baboy','🍖',80],['Bicol Express','🥘',85],['Pancit','🍜',70],['Ginisang Gulay','🥬',70],['1 Cup Rice','🍚',15],['Extra Egg','🍳',15]].map((x,i)=>({id:i+1,name:x[0],emoji:x[1],price:x[2],sold:0})),orders:[],sales:[],nextId:19};
+let db;try{db=JSON.parse(localStorage.getItem(KEY))||structuredClone(seed)}catch(e){db=JSON.parse(JSON.stringify(seed))}let cart=[],customerCart=[],editStockId=null;
+db.customerOrders=db.customerOrders||[];
+if(!db.menu.some(m=>m.name.toLowerCase()==='spicy chicken'))db.menu.push({id:Math.max(0,...db.menu.map(m=>Number(m.id)||0))+1,name:'Spicy Chicken',emoji:'🍗',price:99,sold:0,available:true,demoItem:true});
+const DUTY_KEY='inet_carenderia_active_duty_v1';
+function readDuty(){try{return JSON.parse(localStorage.getItem(DUTY_KEY)||'{}')}catch(e){return {}}}
+function writeDuty(x){localStorage.setItem(DUTY_KEY,JSON.stringify(x));renderStaffMonitor()}
+function toggleDuty(){let name=document.getElementById('staffIdentity').value.trim();if(!name)return alert('Ilagay muna ang pangalan ng staff.');let duty=readDuty();if(duty[name])delete duty[name];else duty[name]={name,startedAt:new Date().toISOString(),lastSeen:new Date().toISOString()};writeDuty(duty);updateDutyButton()}
+function updateDutyButton(){let name=document.getElementById('staffIdentity')?.value.trim(),active=!!(name&&readDuty()[name]),b=document.getElementById('dutyToggle');if(b){b.textContent=active?'End Duty':'Start Duty';b.style.background=active?'#c62828':'#087a39'}}
+
+
+const DEFAULT_STOCK_CATEGORIES=['Manok','Frozen Goods','Baboy','Baka','Isda','Gulay','Panakot','Soft Drinks','Sabon at Panlinis','Iba pa'];let STOCK_CATEGORIES=[...DEFAULT_STOCK_CATEGORIES,...(db.stockCategories||[])];
+let activeStockCategory='All Sections';
+let expandedStockCategory='';
+function refreshStockCategoryOptions(selected){
+ const sel=document.getElementById('stockCategory');
+ if(!sel)return;
+ const preferred=selected||sel.value||'Manok';
+ sel.innerHTML=STOCK_CATEGORIES.map(c=>`<option value="${c}">${c}</option>`).join('');
+ sel.value=STOCK_CATEGORIES.includes(preferred)?preferred:(STOCK_CATEGORIES[0]||'Manok');
+}
+function addStockCategory(){
+ if(document.getElementById('role').value!=='Admin')return alert('Admin lamang ang puwedeng gumawa ng section.');
+ const input=document.getElementById('newStockCategory');
+ const name=(input?.value||'').trim();
+ if(!name)return alert('Ilagay ang pangalan ng bagong section.');
+ if(STOCK_CATEGORIES.some(c=>c.toLowerCase()===name.toLowerCase()))return alert('May ganitong section na.');
+ STOCK_CATEGORIES.push(name);
+ db.stockCategories=db.stockCategories||[];
+ if(!DEFAULT_STOCK_CATEGORIES.some(c=>c.toLowerCase()===name.toLowerCase()))db.stockCategories.push(name);
+ refreshStockCategoryOptions(name);
+ if(input)input.value='';
+ save();
+ alert('Naidagdag ang section: '+name);
+}
+
+function refreshStockFilters(){
+ const sel=document.getElementById('stockFilter');
+ if(sel){const current=sel.value||activeStockCategory;sel.innerHTML='<option>All Sections</option>'+STOCK_CATEGORIES.map(c=>`<option value="${c}">${c}</option>`).join('');sel.value=STOCK_CATEGORIES.includes(current)?current:'All Sections';}
+}
+function selectStockCategory(category){
+ activeStockCategory=category;
+ const sel=document.getElementById('stockFilter');if(sel)sel.value=category;
+ renderStocks();
+}
+function toggleStockSection(category){
+ expandedStockCategory=expandedStockCategory===category?'':category;
+ renderStocks();
+}
+function adjustStockBy(id,delta){
+ if(document.getElementById('role').value!=='Admin')return alert('Admin lamang ang puwedeng mag-adjust ng stock.');
+ const s=db.stocks.find(x=>x.id===id);if(!s)return;
+ const next=Math.max(0,Math.round((Number(s.qty)+delta)*100)/100);
+ if(delta<0&&next===Number(s.qty))return;
+ s.qty=next;save();
+}
+
+function inferStockCategory(name){
+ let n=String(name||'').toLowerCase();
+ if(/frozen|ham|hot.?dog|chicken bilog|cooked ham|iqf|longganisa|tocino|nugget|siomai|lumpia|french fries|frozen fries|sausage|bacon/.test(n))return 'Frozen Goods';
+ if(/manok|chicken|itlog|egg\b|tinola|halang.?halang|adobo.*manok|fried chicken|pinay manok/.test(n))return 'Manok';
+ if(/baboy|pork|liempo|pata/.test(n))return 'Baboy';
+ if(/baka|beef|cow|ribs/.test(n))return 'Baka';
+ if(/isda|fish|bangus|tilapia|espada|tuna|salmon|and?h?aw|atsal/.test(n))return 'Isda';
+ if(/gulay|talong|batong|sitaw|pechay|petchay|repolyo|cabbage|kalabasa|carrot|chop suey|pinakbet|ampalaya/.test(n))return 'Gulay';
+ if(/luya|ginger|ahos|bawang|sibuyas|onion|paminta|pepper|asin|suka|toyo|seasoning|magic sarap|sili/.test(n))return 'Panakot';
+ if(/soft ?drink|coke|coca|sprite|royal|mountain dew|juice|soda|water bottle/.test(n))return 'Soft Drinks';
+ if(/sabon|detergent|dishwash|zonrox|bleach|shampoo|conditioner|fabcon|cleaner/.test(n))return 'Sabon at Panlinis';
+ return 'Iba pa';
+}
+db.stockCategories=db.stockCategories||[];
+db.stocks.forEach(s=>{
+ if(!s.category || !STOCK_CATEGORIES.includes(s.category))s.category=inferStockCategory(s.name);
+});
+
+db.stockCategories=db.stockCategories||[];db.stocks.forEach(s=>{if(!s.category || inferStockCategory(s.name)==='Frozen Goods')s.category=inferStockCategory(s.name);if(/pork\\s*cubes?/i.test(s.name))s.category='Baboy'});
+
+const money=n=>'₱'+Number(n||0).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});/* INET_OFFLINE_FIRST_V1: local device persistence; no network calls from cashier actions. */
+const INET_IDB='inet-carenderia-local-v1',INET_STORE='snapshots',INET_OUTBOX='outbox';
+let inetIdbPromise=null;
+function inetOpenDB(){if(!('indexedDB'in window))return Promise.resolve(null);if(inetIdbPromise)return inetIdbPromise;inetIdbPromise=new Promise((resolve,reject)=>{let q=indexedDB.open(INET_IDB,1);q.onupgradeneeded=()=>{let d=q.result;if(!d.objectStoreNames.contains(INET_STORE))d.createObjectStore(INET_STORE);if(!d.objectStoreNames.contains(INET_OUTBOX))d.createObjectStore(INET_OUTBOX,{keyPath:'id'});};q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)});return inetIdbPromise}
+async function inetPersistSnapshot(){try{let d=await inetOpenDB();if(!d)return;await new Promise((resolve,reject)=>{let tx=d.transaction(INET_STORE,'readwrite');tx.objectStore(INET_STORE).put(JSON.stringify(db),KEY);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)}); }catch(e){console.warn('Local database mirror failed',e)}}
+async function inetQueue(type,record){try{let d=await inetOpenDB();if(!d)return;let id=String(record.id||type+'-'+Date.now());await new Promise((resolve,reject)=>{let tx=d.transaction(INET_OUTBOX,'readwrite');tx.objectStore(INET_OUTBOX).put({id,type,record,queuedAt:new Date().toISOString(),status:'pending'});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});inetUpdateSyncStatus()}catch(e){console.warn('Could not queue local sync record',e)}}
+async function inetUpdateSyncStatus(){let count=0;try{let d=await inetOpenDB();if(d)count=await new Promise((resolve,reject)=>{let tx=d.transaction(INET_OUTBOX,'readonly'),q=tx.objectStore(INET_OUTBOX).count();q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)});}catch(e){}let p=document.getElementById('pendingCount');if(p)p.textContent=count+' pending';}
+function inetUpdateNetworkStatus(){let online=navigator.onLine;let label=document.getElementById('offlineLabel'),dot=document.getElementById('offlineDot');if(label)label.textContent=online?'Online · Local-first mode':'Offline · Cashier still available';if(dot)dot.classList.toggle('off',!online);inetUpdateSyncStatus()}
+window.addEventListener('online',inetUpdateNetworkStatus);window.addEventListener('offline',inetUpdateNetworkStatus);
+function save(){localStorage.setItem(KEY,JSON.stringify(db));inetPersistSnapshot();renderAll();inetUpdateNetworkStatus()}function isStaff(){return document.getElementById('role').value==='Staff'}
+function go(id){if(document.getElementById('role').value==='Customer'&&id!=='store')id='store';if(isStaff()&&!['inventory','orders','pos'].includes(id))id='pos';document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.go===id));renderAll();window.scrollTo(0,0)}
+function applyRoleView(){const role=document.getElementById('role').value,staff=role==='Staff',customer=role==='Customer';document.querySelectorAll('.admin-only').forEach(el=>el.style.display=(staff||customer)?'none':'');document.querySelectorAll('.staff-only').forEach(el=>el.style.display=staff?'block':'none');document.querySelectorAll('.customer-only').forEach(el=>el.style.display=customer?'block':'none');document.getElementById('staffStockNote').style.display=staff?'block':'none';document.getElementById('offlineStatus').style.display=customer?'none':'';if(customer){document.getElementById('bottomNav').innerHTML='<button class="active" data-go="store" onclick="go(\'store\')"><span>🍽️</span>Order</button>';go('store')}else if(staff){document.getElementById('bottomNav').innerHTML='<button data-go="inventory" onclick="go(\'inventory\')"><span>📦</span>Stocks</button><button data-go="orders" onclick="go(\'orders\')"><span>🛒</span>Orders</button><button data-go="pos" onclick="go(\'pos\')"><span>🧾</span>POS</button>';go('pos');updateDutyButton()}else{document.getElementById('bottomNav').innerHTML='<button class="active" data-go="dashboard" onclick="go(\'dashboard\')"><span>⌂</span>Home</button><button data-go="inventory" onclick="go(\'inventory\')"><span>📦</span>Stocks</button><button data-go="orders" onclick="go(\'orders\')"><span>🛒</span>Orders</button><button data-go="pos" onclick="go(\'pos\')"><span>🧾</span>POS</button><button data-go="staff" onclick="go(\'staff\')"><span>👥</span>Staff</button><button data-go="sales" onclick="go(\'sales\')"><span>📊</span>Reports</button>';go('dashboard')}}
+function renderDash(){let today=new Date().toDateString(),sales=db.sales.filter(s=>!s.voided&&new Date(s.time).toDateString()===today);document.getElementById('dashSales').textContent=money(sales.reduce((a,s)=>a+s.total,0));document.getElementById('dashSold').textContent=sales.reduce((a,s)=>a+s.items,0);document.getElementById('dashRequests').textContent=db.orders.filter(o=>o.status==='Pending').length;document.getElementById('dashLow').textContent=db.stocks.filter(s=>s.qty<=1).length;let req=db.orders.slice(-3).reverse();document.getElementById('recentRequests').innerHTML=req.length?req.map(o=>`<div class="request"><div class="thumb">${o.emoji}</div><div><b>${o.name}</b><small>${o.qty} ${o.unit}</small></div><div class="who"><small>Request by:</small><br>${o.by}</div><span class="status ${o.status.toLowerCase()}">${o.status}</span></div>`).join(''):'<div class="empty">Wala pang stock request.</div>';let top=[...db.menu].sort((a,b)=>b.sold-a.sold).slice(0,4);document.getElementById('topMenu').innerHTML=top.map(m=>`<div class="product"><div class="pic">${iconHtml(m.emoji)}</div><b>${m.name}</b><strong>${money(m.price)}</strong><small>${m.sold} sold</small></div>`).join('')}
+
+function hideInventorySearchSuggestions(){
+ const box=document.getElementById('inventorySearchSuggestions');
+ if(box)box.style.display='none';
+}
+function showInventorySearchSuggestions(){
+ const input=document.getElementById('stockSearch');
+ const box=document.getElementById('inventorySearchSuggestions');
+ if(!input||!box)return;
+ const q=input.value.trim().toLowerCase();
+ if(!q){box.style.display='none';return;}
+ const matches=db.stocks
+  .filter(s=>s.name.toLowerCase().startsWith(q))
+  .sort((a,b)=>a.name.localeCompare(b.name))
+  .slice(0,8);
+ if(!matches.length){box.style.display='none';return;}
+ box.innerHTML=matches.map((s,i)=>`<button type="button" class="inventory-search-suggestion" onmousedown="event.preventDefault()" onclick="chooseInventorySearchSuggestion(${i})"><span class="inventory-search-suggestion-icon">${s.emoji||'📦'}</span><span class="inventory-search-suggestion-copy"><b>${s.name}</b><small>${s.category||inferStockCategory(s.name)} · ${Number(s.qty).toLocaleString('en-PH',{maximumFractionDigits:2})} ${s.unit||''} left</small></span><span class="inventory-search-suggestion-arrow">›</span></button>`).join('');
+ window._inetInventorySearchMatches=matches;
+ box.style.display='block';
+}
+function chooseInventorySearchSuggestion(index){
+ const item=window._inetInventorySearchMatches?.[index];
+ if(!item)return;
+ const input=document.getElementById('stockSearch');
+ input.value=item.name;
+ hideInventorySearchSuggestions();
+ renderStocks();
+}
+
+let iconPickerTarget='stock';
+let iconSearchResults=[];
+function ensureIconLibrary(){db.iconLibrary=db.iconLibrary||[]}
+function iconHtml(value,cls=''){
+ if(typeof value==='string'&&value.startsWith('data:image/'))return `<img class="${cls}" src="${value}" alt="icon">`;
+ return value||'📦';
+}
+function openIconStorage(target){
+ if(isStaff())return alert('Admin lamang ang puwedeng mamahala ng Icon Storage.');
+ iconPickerTarget=target||'stock';ensureIconLibrary();
+ document.getElementById('iconStorageModal').style.display='flex';
+ renderSavedIcons();setIconTab('online');
+}
+function closeIconStorage(){document.getElementById('iconStorageModal').style.display='none'}
+function setIconTab(tab){
+ document.getElementById('iconOnlinePanel').style.display=tab==='online'?'block':'none';
+ document.getElementById('iconSavedPanel').style.display=tab==='saved'?'block':'none';
+ document.getElementById('iconTabOnline').classList.toggle('active',tab==='online');
+ document.getElementById('iconTabSaved').classList.toggle('active',tab==='saved');
+ if(tab==='saved')renderSavedIcons();
+}
+function iconStatus(msg){const el=document.getElementById('iconStorageStatus');if(el)el.textContent=msg}
+
+function openGoogleSearch(mode){
+ const input=document.getElementById('iconSearchInput');
+ const q=(input?.value||'').trim();
+ if(!q){iconStatus('Type what icon or picture you want to find.');input?.focus();return}
+ const url=mode==='web'
+  ?'https://www.google.com/search?q='+encodeURIComponent(q+' icon image')
+  :'https://www.google.com/search?tbm=isch&q='+encodeURIComponent(q+' icon png transparent');
+ // Open a real Google search page in the device browser/Chrome.
+ const win=window.open(url,'_blank');
+ if(!win) window.location.href=url;
+ iconStatus('Opening Google '+(mode==='web'?'Search':'Images')+' for: '+q);
+}
+function searchGoogleImages(){openGoogleSearch('images')}
+function searchGoogleWeb(){openGoogleSearch('web')}
+async function searchOnlineIcons(){
+ const q=document.getElementById('iconSearchInput').value.trim();
+ const box=document.getElementById('iconOnlineResults');
+ if(!q){box.innerHTML='';iconStatus('Type an icon name to search.');return}
+ box.innerHTML='<div class="muted">Searching online icons…</div>';iconStatus('Connecting to Iconify…');
+ try{
+  const res=await fetch('https://api.iconify.design/search?query='+encodeURIComponent(q)+'&limit=64');
+  if(!res.ok)throw new Error('Icon search service is unavailable.');
+  const data=await res.json();
+  iconSearchResults=(data.icons||[]).slice(0,64).map(name=>({name,provider:name.split(':')[0]}));
+  if(!iconSearchResults.length){box.innerHTML='<div class="empty">No matching icons. Try another keyword.</div>';iconStatus('No results found.');return}
+  box.innerHTML=iconSearchResults.map((x,i)=>`<button class="icon-result" onclick="saveOnlineIcon(${i})"><img src="https://api.iconify.design/${x.name.replace(':','/')}.svg?color=%2308753f" alt="${x.name}" onerror="this.style.display='none';this.parentElement.classList.add('icon-load-failed')"><small>${x.name}</small><b>＋ Save</b></button>`).join('');
+  iconStatus(iconSearchResults.length+' matches from all Iconify collections. Tap + Save to store.');
+ }catch(e){box.innerHTML='<div class="empty">Hindi makakonekta sa icon catalog. Check internet, then try again.</div>';iconStatus(e.message||'Search failed.')}
+}
+async function saveOnlineIcon(index){
+ const item=iconSearchResults[index];if(!item)return;
+ try{
+  iconStatus('Saving '+item.name+'…');
+  const url='https://api.iconify.design/'+item.name.replace(':','/')+'.svg?color=%2308753f';
+  const res=await fetch(url);if(!res.ok)throw new Error('Hindi ma-download ang icon.');
+  let svg=await res.text();
+  if(!svg.includes('<svg')||/<script|on\\w+=|foreignObject/i.test(svg))throw new Error('Invalid SVG icon.');
+  const dataUrl='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+  ensureIconLibrary();
+  const existing=db.iconLibrary.find(x=>x.name===item.name);
+  if(existing)existing.data=dataUrl;else db.iconLibrary.push({id:Date.now()+Math.random(),name:item.name,data:dataUrl,source:'Iconify'});
+  if(db.iconLibrary.length>100)db.iconLibrary.shift();
+  save();renderSavedIcons();iconStatus('Saved '+item.name+' to Icon Storage.');
+ }catch(e){iconStatus(e.message||'Could not save icon.')}
+}
+function renderSavedIcons(){
+ ensureIconLibrary();
+ const box=document.getElementById('iconSavedResults');if(!box)return;
+ box.innerHTML=db.iconLibrary.length?db.iconLibrary.map((x,i)=>`<div class="icon-result saved"><button class="icon-use" onclick="useStoredIcon(${i})"><img src="${x.data}" alt=""><small>${x.name}</small><b>Use icon</b></button><button class="icon-delete" onclick="deleteStoredIcon(${i})" title="Delete">×</button></div>`).join(''):'<div class="empty">Wala pang saved icons. Search online or upload an icon.</div>';
+}
+function useStoredIcon(index){
+ const item=db.iconLibrary[index];if(!item)return;
+ const field=iconPickerTarget==='menu'?'menuCustomIcon':'stockCustomIcon';
+ const preview=iconPickerTarget==='menu'?'menuIconPreview':'stockIconPreview';
+ document.getElementById(field).value=item.data;
+ document.getElementById(preview).innerHTML=iconHtml(item.data);
+ closeIconStorage();
+}
+function deleteStoredIcon(index){
+ if(!confirm('Delete this saved icon from Icon Storage?'))return;
+ ensureIconLibrary();db.iconLibrary.splice(index,1);save();renderSavedIcons();iconStatus('Icon deleted.');
+}
+function uploadIconToStorage(file){
+ if(!file)return;
+ if(file.size>500000)return alert('Pumili ng icon image na mas maliit sa 500 KB.');
+ const reader=new FileReader();
+ reader.onload=()=>{
+  ensureIconLibrary();
+  const name=file.name.replace(/\.[^.]+$/,'');
+  db.iconLibrary.push({id:Date.now()+Math.random(),name,data:reader.result,source:'Upload'});
+  if(db.iconLibrary.length>100)db.iconLibrary.shift();
+  save();renderSavedIcons();iconStatus('Uploaded '+name+' to Icon Storage.');
+ };
+ reader.readAsDataURL(file);
+}
+
+function exportMasterBackup(){
+ if(isStaff())return alert('Admin lamang ang puwedeng mag-backup.');
+ try{
+  const payload={
+   app:'INET CARENDERIA',
+   backupFormat:'INET-CARENDERIA-BACKUP',
+   backupVersion:1,
+   appVersion:'V22 MASTER',
+   exportedAt:new Date().toISOString(),
+   timezone:'Asia/Manila',
+   database:db,
+   duty:readDuty()
+  };
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='INET_CARENDERIA_BACKUP_'+new Date().toISOString().replace(/[:.]/g,'-')+'.json';
+  document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+  const status=document.getElementById('backupStatus');
+  if(status)status.textContent='Backup downloaded: '+new Date().toLocaleString('en-PH');
+ }catch(e){alert('Hindi nagawa ang backup: '+(e.message||e))}
+}
+async function restoreMasterBackup(file){
+ if(isStaff())return alert('Admin lamang ang puwedeng mag-restore.');
+ if(!file)return;
+ try{
+  const payload=JSON.parse(await file.text());
+  if(payload.backupFormat!=='INET-CARENDERIA-BACKUP'||!payload.database)throw new Error('Hindi valid na INET CARENDERIA backup file.');
+  const incoming=payload.database;
+  for(const key of ['stocks','menu','orders','sales'])if(!Array.isArray(incoming[key]))throw new Error('Kulang o invalid ang '+key+' records.');
+  if(!confirm('I-restore ang backup mula '+(payload.exportedAt||'unknown date')+'? Papalitan nito ang kasalukuyang local records. Mag-download muna ng backup bago mag-restore.'))return;
+  db=incoming;
+  db.iconLibrary=Array.isArray(db.iconLibrary)?db.iconLibrary:[];
+  db.stockCategories=Array.isArray(db.stockCategories)?db.stockCategories:[];
+  db.nextId=Math.max(Number(db.nextId)||1,...db.stocks.map(x=>Number(x.id)||0))+1;
+  db.stocks.forEach(x=>{x.qty=Number(x.qty)||0;x.price=Number(x.price)||0;x.unit=x.unit||'pcs';x.category=x.category||inferStockCategory(x.name);});
+  db.menu.forEach(x=>{x.price=Number(x.price)||0;x.sold=Number(x.sold)||0;});
+  localStorage.setItem(KEY,JSON.stringify(db));
+  if(payload.duty&&typeof payload.duty==='object')localStorage.setItem(DUTY_KEY,JSON.stringify(payload.duty));
+  renderAll();
+  const status=document.getElementById('backupStatus');
+  if(status)status.textContent='Backup restored successfully: '+new Date().toLocaleString('en-PH');
+  alert('Matagumpay na na-restore ang INET CARENDERIA records.');
+ }catch(e){alert('Restore failed: '+(e.message||e))}
+}
+
+function renderStocks(){
+ refreshStockFilters();
+ let q=(document.getElementById('stockSearch')?.value||'').toLowerCase();
+ let filter=document.getElementById('stockFilter')?.value||activeStockCategory;
+ activeStockCategory=filter;
+ let arr=db.stocks.filter(s=>s.name.toLowerCase().includes(q)||(s.category||inferStockCategory(s.name)).toLowerCase().includes(q));
+ if(filter!=='All Sections')arr=arr.filter(s=>(s.category||inferStockCategory(s.name))===filter);
+ let groups=STOCK_CATEGORIES.map(c=>({name:c,items:arr.filter(s=>(s.category||inferStockCategory(s.name))===c)})).filter(g=>g.items.length);
+ if(!expandedStockCategory&&groups.length)expandedStockCategory=groups[0].name;
+ const icons={Manok:'🍗','Frozen Goods':'🧊',Baboy:'🥩',Baka:'🐄',Isda:'🐟',Gulay:'🥬',Panakot:'🧄','Soft Drinks':'🥤','Sabon at Panlinis':'🧼','Iba pa':'📦'};
+ const chips=document.getElementById('stockCategoryChips');
+ if(chips)chips.innerHTML=[{name:'All Sections',count:db.stocks.length},...STOCK_CATEGORIES.map(c=>({name:c,count:db.stocks.filter(s=>(s.category||inferStockCategory(s.name))===c).length})).filter(x=>x.count)].map(c=>`<button type="button" class="stock-chip ${filter===c.name?'active':''}" onclick="selectStockCategory('${c.name.replace(/'/g,"\\'")}')">${c.name==='All Sections'?'▦':(icons[c.name]||'📦')} ${c.name==='All Sections'?'All':c.name} <small>${c.count}</small></button>`).join('');
+ let html=groups.map(g=>{
+  let isOpen=expandedStockCategory===g.name;
+  let value=g.items.reduce((sum,s)=>sum+(Number(s.qty)||0)*(Number(s.price)||0),0);
+  return `<section class="stock-category ${isOpen?'is-open':''}">
+   <button type="button" class="stock-category-head" onclick="toggleStockSection('${g.name.replace(/'/g,"\\'")}')">
+    <b>${icons[g.name]||'📦'} ${g.name}</b>
+    <span>${g.items.length} items ${isStaff()?'':' · '+money(value)} <span class="stock-chevron">${isOpen?'⌃':'⌄'}</span></span>
+   </button>
+   ${isOpen?`<div class="stock-table-wrap"><table class="stock-detail-table"><thead><tr><th>Item</th><th>Qty left</th><th>Unit</th>${isStaff()?'':'<th>Price</th><th>Value</th><th>Adjust</th><th></th>'}</tr></thead><tbody>
+    ${g.items.map(s=>`<tr>
+      <td><div class="stockname"><span class="thumb">${iconHtml(s.emoji)}</span><b>${s.name}</b></div></td>
+      <td><b class="qty-pill">${Number(s.qty).toLocaleString('en-PH',{maximumFractionDigits:2})}</b></td>
+      <td>${s.unit}</td>
+      ${isStaff()?'':`<td class="price-cell">${money(s.price)}</td><td class="price-cell">${money(Number(s.qty)*Number(s.price))}</td><td><div class="stock-adjust-controls"><button class="qty-minus" onclick="adjustStockBy(${s.id},-1)" aria-label="Stock out">−</button><button class="qty-plus" onclick="adjustStockBy(${s.id},1)" aria-label="Stock in">+</button></div></td><td><button class="stock-edit" onclick="editStock(${s.id})" aria-label="Edit stock">✎</button></td>`}
+    </tr>`).join('')}
+   </tbody></table></div><div class="stock-section-total">${isStaff()?`<span>${g.items.filter(s=>Number(s.qty)>0).length} available · ${g.items.filter(s=>Number(s.qty)<=0).length} out of stock</span>`:`<b>${g.name} Total Value: ${money(value)}</b><span>${g.items.length} items</span>`}</div>`:''}
+  </section>`;
+ }).join('');
+ document.getElementById('stockTable').innerHTML=html||'<div class="empty">Walang stock sa section na ito.</div>';
+ let byCategory=STOCK_CATEGORIES.map(c=>({name:c,items:db.stocks.filter(s=>(s.category||inferStockCategory(s.name))===c)})).filter(g=>g.items.length);
+ document.getElementById('orderItem').innerHTML=byCategory.map(g=>`<optgroup label="${g.name}">${g.items.map(s=>`<option value="${s.id}">${s.name} — ${s.qty} ${s.unit} remaining</option>`).join('')}</optgroup>`).join('');
+}
+const STOCK_NAME_CATALOG=[
+ ['Manok','Manok','🍗','kls'],['Manok Buo','Manok','🍗','pcs'],['Manok Paa','Manok','🍗','kls'],['Manok Pakpak','Manok','🍗','kls'],['Manok Breast','Manok','🍗','kls'],['Manok Leeg','Manok','🍗','kls'],['Itlog ng Manok','Manok','🥚','pcs'],['Halang-halang na Manok','Manok','🍲','kls'],['Adobong Manok','Manok','🍗','kls'],['Piniritong Manok','Manok','🍗','pcs'],
+ ['Baboy Pata','Baboy','🥩','kls'],['Pork Cube','Baboy','🥩','kls'],['Pork Belly','Baboy','🥓','kls'],['Liempo','Baboy','🥓','kls'],['Ginamay Baboy','Baboy','🥩','kls'],['Pork Ribs','Baboy','🥩','kls'],
+ ['Baka Ribs','Baka','🥩','kls'],['Beef Cubes','Baka','🥩','kls'],['Beef Ribs','Baka','🥩','kls'],
+ ['Andohaw Fish','Isda','🐟','kls'],['Bangus','Isda','🐟','kls'],['Tilapia','Isda','🐟','kls'],['Sili Espada','Isda','🐟','kls'],['Tuna','Isda','🐟','kls'],
+ ['Talong','Gulay','🍆','kls'],['Petchay','Gulay','🥬','kls'],['Repolyo','Gulay','🥬','balls'],['Carrots','Gulay','🥕','kls'],['Sitaw','Gulay','🥬','kls'],['Kalabasa','Gulay','🎃','kls'],['Chop Suey','Gulay','🥕','kls'],
+ ['Luya','Panakot','🫚','kls'],['Ahos','Panakot','🧄','kls'],['Bawang','Panakot','🧄','kls'],['Sibuyas','Panakot','🧅','kls'],['Sili','Panakot','🌶️','kls'],['Magic Sarap','Panakot','🧂','pack'],
+ ['Hotdog','Frozen Goods','🌭','pack'],['Ham','Frozen Goods','🥓','pack'],['Chicken Bilog','Frozen Goods','🍗','pcs'],['Cooked Ham','Frozen Goods','🥓','pack'],['IQF Chicken','Frozen Goods','🍗','kls'],['Longganisa','Frozen Goods','🌭','pack'],['Tocino','Frozen Goods','🥓','pack'],['Nuggets','Frozen Goods','🍗','pack'],['Siomai','Frozen Goods','🥟','pack'],
+ ['Coke','Soft Drinks','🥤','bottle'],['Sprite','Soft Drinks','🥤','bottle'],['Royal','Soft Drinks','🥤','bottle'],['Water','Soft Drinks','💧','bottle'],
+ ['Dishwashing Liquid','Sabon at Panlinis','🧼','bottle'],['Laundry Soap','Sabon at Panlinis','🧼','pcs'],['Zonrox','Sabon at Panlinis','🧴','bottle']
+];
+function hideStockSuggestions(){const box=document.getElementById('stockNameSuggestions');if(box)box.style.display='none'}
+function showStockSuggestions(){
+ const input=document.getElementById('stockName'),box=document.getElementById('stockNameSuggestions');
+ if(!input||!box||isStaff())return;
+ const q=input.value.trim().toLowerCase();
+ if(!q){box.style.display='none';return}
+ const map=new Map();
+ db.stocks.forEach(s=>map.set(s.name.toLowerCase(),{name:s.name,category:s.category||inferStockCategory(s.name),emoji:s.emoji||'📦',unit:s.unit||'kls',existing:true,id:s.id}));
+ STOCK_NAME_CATALOG.forEach(([name,category,emoji,unit])=>{if(!map.has(name.toLowerCase()))map.set(name.toLowerCase(),{name,category,emoji,unit,existing:false})});
+ const matches=[...map.values()].filter(x=>x.name.toLowerCase().startsWith(q)).sort((a,b)=>{
+  const ap=a.name.toLowerCase().startsWith(q)?0:1,bp=b.name.toLowerCase().startsWith(q)?0:1;
+  return ap-bp||Number(b.existing)-Number(a.existing)||a.name.localeCompare(b.name);
+ }).slice(0,8);
+ if(!matches.length){box.style.display='none';return}
+ box.innerHTML=matches.map((x,i)=>`<button type="button" class="stock-suggestion" onmousedown="event.preventDefault()" onclick="chooseStockSuggestion(${i})"><span class="stock-suggestion-icon">${x.emoji}</span><span class="stock-suggestion-copy"><b>${x.name}</b><small>${x.category}${x.existing?' · Existing stock':' · Suggested item'}</small></span><span class="stock-suggestion-arrow">›</span></button>`).join('');
+ window._inetStockSuggestionMatches=matches;
+ box.style.display='block';
+}
+function chooseStockSuggestion(index){
+ const item=window._inetStockSuggestionMatches?.[index];if(!item)return;
+ const existing=item.existing?db.stocks.find(s=>s.id===item.id):null;
+ document.getElementById('stockName').value=item.name;
+ refreshStockCategoryOptions(item.category);
+ document.getElementById('stockEmoji').value=item.emoji;
+ const unit=document.getElementById('stockUnit');
+ if([...unit.options].some(o=>o.value===item.unit||o.text===item.unit))unit.value=item.unit;
+ if(existing){
+  editStockId=existing.id;
+  document.getElementById('stockQty').value=existing.qty;
+  document.getElementById('stockPrice').value=existing.price;
+  document.getElementById('stockFormTitle').textContent='Edit Stock';
+ }else{
+  editStockId=null;
+  document.getElementById('stockQty').value='';
+  document.getElementById('stockPrice').value='';
+  document.getElementById('stockFormTitle').textContent='Add Stock';
+ }
+ hideStockSuggestions();
+}
+function openStockForm(){if(isStaff())return;refreshStockCategoryOptions('Manok');document.getElementById('stockName').focus()}function clearStockForm(){hideStockSuggestions();editStockId=null;['stockName','stockQty','stockPrice'].forEach(id=>document.getElementById(id).value='');document.getElementById('stockEmoji').selectedIndex=0;document.getElementById('stockCustomIcon').value='';document.getElementById('stockIconPreview').textContent='🥩';document.getElementById('stockUnit').value='kls';refreshStockCategoryOptions('Manok');document.getElementById('stockFormTitle').textContent='Add Stock'}function editStock(id){if(document.getElementById('role').value!=='Admin')return alert('Admin lamang ang puwedeng mag-edit ng stocks.');let s=db.stocks.find(x=>x.id===id);editStockId=id;document.getElementById('stockName').value=s.name;document.getElementById('stockQty').value=s.qty;document.getElementById('stockPrice').value=s.price;if(String(s.emoji||'').startsWith('data:image/')){document.getElementById('stockCustomIcon').value=s.emoji;document.getElementById('stockIconPreview').innerHTML=iconHtml(s.emoji)}else{document.getElementById('stockEmoji').value=s.emoji;document.getElementById('stockCustomIcon').value='';document.getElementById('stockIconPreview').textContent=s.emoji||'📦'}document.getElementById('stockUnit').value=s.unit;refreshStockCategoryOptions(s.category||inferStockCategory(s.name));document.getElementById('stockFormTitle').textContent='Edit Stock';document.getElementById('stockName').scrollIntoView({behavior:'smooth',block:'center'})}function saveStock(){if(document.getElementById('role').value!=='Admin')return alert('Admin lamang ang puwedeng mag-save ng stock details.');let name=document.getElementById('stockName').value.trim(),qty=Number(document.getElementById('stockQty').value),price=Number(document.getElementById('stockPrice').value);refreshStockCategoryOptions();let category=document.getElementById('stockCategory').value;if(!name||qty<0||price<0)return alert('Pakilagay ang tamang item, quantity at price.');if(!category||!STOCK_CATEGORIES.includes(category))return alert('Pumili muna ng Stock Section bago mag-save.');let data={name,qty,price,emoji:document.getElementById('stockCustomIcon').value||document.getElementById('stockEmoji').value,unit:document.getElementById('stockUnit').value,category};if(editStockId){Object.assign(db.stocks.find(s=>s.id===editStockId),data)}else{db.stocks.push({id:db.nextId++,...data})}clearStockForm();save()}function deleteStock(id){if(document.getElementById('role').value!=='Admin')return alert('Admin lamang ang puwedeng mag-delete ng stocks.');if(confirm('Burahin ang stock item?')){db.stocks=db.stocks.filter(s=>s.id!==id);save()}}function stockAdjust(mode){if(document.getElementById('role').value!=='Admin')return alert('Admin lamang ang puwedeng mag-adjust ng stock.');let id=Number(prompt('Ilagay ang Stock ID na ia-adjust:\n'+db.stocks.map(s=>s.id+'. '+s.name).join('\n')));let s=db.stocks.find(x=>x.id===id);if(!s)return;let qty=Number(prompt('Ilagay ang quantity:'));if(!qty||qty<=0)return;if(mode==='out'&&qty>s.qty)return alert('Kulang ang stock.');s.qty+=mode==='in'?qty:-qty;save()}
+function openOrderForm(){document.getElementById('orderItem').focus()}function addOrder(){let s=db.stocks.find(x=>x.id===Number(document.getElementById('orderItem').value)),qty=Number(document.getElementById('orderQty').value);if(!s||qty<=0)return alert('Pili ng item at quantity.');db.orders.push({id:'ORD-'+Date.now().toString().slice(-8),stockId:s.id,name:s.name,emoji:s.emoji,qty,unit:s.unit,by:document.getElementById('role').value==='Staff'?'Staff':'Admin',status:'Pending',time:new Date().toISOString()});document.getElementById('orderQty').value=1;save();inetQueue('stock_request',db.orders[db.orders.length-1]);alert('Na-save ang stock request sa device. I-sync kapag may internet.')}function decideOrder(id,status){if(document.getElementById('role').value!=='Admin')return alert('Admin lamang ang puwedeng mag-approve o mag-reject.');let o=db.orders.find(x=>x.id===id);if(!o)return;if(o.status!=='Pending')return alert('Naproseso na ang request na ito. Hindi na maaaring ulitin.');if(!['Approved','Rejected'].includes(status))return alert('Invalid na status.');if(status==='Approved'){let s=db.stocks.find(x=>x.id===o.stockId);if(!s)return alert('Hindi makita ang stock item. Hindi na-update ang inventory.');s.qty=Math.round((Number(s.qty||0)+Number(o.qty||0))*100)/100;}o.status=status;o.processedAt=new Date().toISOString();o.processedBy='Admin';save()}function renderCustomerStore(){var menu=document.getElementById('customerMenu');if(!menu)return;menu.innerHTML=db.menu.filter(m=>m.available!==false).map(m=>'<div class="product"><div class="pic">'+(m.photo?'<img src="'+m.photo+'" alt="" class="product-photo">':(m.emoji||'🍽️'))+'</div><b>'+m.name+'</b><strong>'+money(m.price)+'</strong><button onclick="customerAdd('+m.id+')">＋ Add</button></div>').join('')||'<div class="empty">No menu available.</div>';var cartEl=document.getElementById('customerCart');if(cartEl)cartEl.innerHTML=customerCart.length?customerCart.map((c,i)=>'<div class="cartrow"><div><b>'+(c.emoji||'🍽️')+' '+c.name+'</b><div class="muted">'+money(c.price)+' each</div></div><div class="qty"><button class="light" onclick="customerQty('+i+',-1)">−</button>'+c.qty+'<button onclick="customerQty('+i+',1)">＋</button></div><b>'+money(c.qty*c.price)+'</b></div>').join(''):'<div class="empty">Add food to your order.</div>';var total=customerCart.reduce((a,c)=>a+c.qty*c.price,0);var t=document.getElementById('customerTotal');if(t)t.textContent=money(total)}
+function customerAdd(id){var m=db.menu.find(x=>x.id===id&&x.available!==false);if(!m)return;var c=customerCart.find(x=>x.id===id);if(c)c.qty++;else customerCart.push({id:m.id,name:m.name,emoji:m.emoji,price:Number(m.price),qty:1});renderCustomerStore()}
+function customerQty(i,n){if(!customerCart[i])return;customerCart[i].qty+=n;if(customerCart[i].qty<=0)customerCart.splice(i,1);renderCustomerStore()}
+function submitCustomerOrder(){if(!customerCart.length)return alert('Pumili muna ng pagkain.');var name=document.getElementById('customerName').value.trim(),phone=document.getElementById('customerPhone').value.trim(),address=document.getElementById('customerAddress').value.trim();if(name.length<2)return alert('Ilagay ang pangalan.');if(!/^[0-9+() -]{7,20}$/.test(phone))return alert('Ilagay ang valid cellphone number.');var lines=customerCart.map(x=>Object.assign({},x)),total=lines.reduce((a,c)=>a+c.qty*c.price,0),order={id:'WEB-'+Date.now().toString().slice(-9),customerName:name,phone:phone,address:address,lines:lines,total:total,status:'Pending',paymentStatus:'Unpaid',createdAt:new Date().toISOString(),source:'Customer demo'};db.customerOrders.push(order);customerCart=[];save();alert('Order submitted! Reference: '+order.id+'\nStatus: Pending. Hindi pa ito paid.')}
+function renderCustomerOrders(){var el=document.getElementById('customerOrdersList');if(!el)return;el.innerHTML=db.customerOrders.length?db.customerOrders.slice().reverse().map(o=>'<div class="request"><div class="thumb">🍗</div><div><b>'+o.customerName+' · '+o.id+'</b><small>'+o.lines.map(x=>x.qty+'× '+x.name).join(', ')+' · '+money(o.total)+'<br>'+o.phone+' · '+new Date(o.createdAt).toLocaleString()+'</small></div><span class="status">'+o.status+' / '+o.paymentStatus+'</span></div>').join(''):'<div class="empty">No customer orders yet.</div>'}
+function renderOrders(){document.getElementById('ordersList').innerHTML=db.orders.length?[...db.orders].reverse().map(o=>`<div class="request"><div class="thumb">${o.emoji}</div><div><b>${o.name}</b><small>${o.qty} ${o.unit} • ${new Date(o.time).toLocaleString()}</small></div><div class="who"><small>By ${o.by}</small></div><div>${o.status==='Pending'?`<button class="mini" onclick="decideOrder('${o.id}','Approved')">Approve</button> <button class="mini danger" onclick="decideOrder('${o.id}','Rejected')">Reject</button>`:`<span class="status ${o.status.toLowerCase()}">${o.status}</span>`}</div></div>`).join(''):'<div class="empty">Wala pang stock request.</div>'}
+
+function showMenuSearchSuggestions(){
+ const input=document.getElementById('menuSearch'),box=document.getElementById('menuSearchSuggestions');
+ if(!input||!box)return;
+ const q=input.value.trim().toLowerCase();
+ if(!q){box.style.display='none';return;}
+ const matches=db.menu.filter(m=>m.name.toLowerCase().startsWith(q)).sort((a,b)=>a.name.localeCompare(b.name)).slice(0,8);
+ if(!matches.length){box.style.display='none';return;}
+ box.innerHTML=matches.map((m,i)=>`<button type="button" class="universal-search-option" onmousedown="event.preventDefault()" onclick="chooseMenuSearchSuggestion(${i})"><span class="universal-search-icon">${m.emoji||'🍽️'}</span><span class="universal-search-copy"><b>${m.name}</b><small>${money(m.price)} · ${m.sold||0} sold</small></span><span class="universal-search-arrow">›</span></button>`).join('');
+ window._inetMenuSearchMatches=matches;box.style.display='block';
+}
+function chooseMenuSearchSuggestion(index){
+ const m=window._inetMenuSearchMatches?.[index];if(!m)return;
+ document.getElementById('menuSearch').value=m.name;
+ document.getElementById('menuSearchSuggestions').style.display='none';
+ renderPOSMenu();
+}
+function showReportSearchSuggestions(){
+ const input=document.getElementById('reportSearch'),box=document.getElementById('reportSearchSuggestions');
+ if(!input||!box)return;
+ const q=input.value.trim().toLowerCase();
+ if(!q){box.style.display='none';return;}
+ const candidates=[];
+ const seen=new Set();
+ [...db.sales].reverse().forEach(s=>{
+  const id=String(s.id||''),cashier=String(s.cashier||'Legacy');
+  if(id.toLowerCase().startsWith(q)&&!seen.has('id:'+id)){seen.add('id:'+id);candidates.push({value:id,label:id,detail:'Transaction ID',icon:'🧾'});}
+  if(cashier.toLowerCase().startsWith(q)&&!seen.has('staff:'+cashier.toLowerCase())){seen.add('staff:'+cashier.toLowerCase());candidates.push({value:cashier,label:cashier,detail:'Staff seller',icon:'👤'});}
+ });
+ const matches=candidates.slice(0,8);
+ if(!matches.length){box.style.display='none';return;}
+ box.innerHTML=matches.map((x,i)=>`<button type="button" class="universal-search-option" onmousedown="event.preventDefault()" onclick="chooseReportSearchSuggestion(${i})"><span class="universal-search-icon">${x.icon}</span><span class="universal-search-copy"><b>${x.label}</b><small>${x.detail}</small></span><span class="universal-search-arrow">›</span></button>`).join('');
+ window._inetReportSearchMatches=matches;box.style.display='block';
+}
+function chooseReportSearchSuggestion(index){
+ const x=window._inetReportSearchMatches?.[index];if(!x)return;
+ document.getElementById('reportSearch').value=x.value;
+ document.getElementById('reportSearchSuggestions').style.display='none';
+ renderSales();
+}
+function renderPOSMenu(){let q=(document.getElementById('menuSearch')?.value||'').toLowerCase();document.getElementById('posMenu').innerHTML=db.menu.filter(m=>m.name.toLowerCase().includes(q)).map(m=>`<div class="product"><div class="pic">${m.photo?`<img src="${m.photo}" alt="" class="product-photo" style="width:100%;height:100%;object-fit:cover;max-width:100%;max-height:100%">`:m.emoji}</div><b>${m.name}</b><strong>${money(m.price)}</strong><button onclick="addCart(${m.id})">+ Add</button></div>`).join('')}function compressMenuPhoto(file){return new Promise((resolve,reject)=>{if(!file)return resolve('');if(!file.type.startsWith('image/'))return reject(new Error('Pumili ng image file.'));let reader=new FileReader();reader.onload=()=>{let img=new Image();img.onload=()=>{let max=700,scale=Math.min(1,max/Math.max(img.width,img.height)),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);resolve(canvas.toDataURL('image/jpeg',0.72))};img.onerror=()=>reject(new Error('Hindi mabasa ang picture.'));img.src=reader.result};reader.onerror=()=>reject(new Error('Hindi mabasa ang file.'));reader.readAsDataURL(file)})}
+async function staffAddMenu(){if(!isStaff())return;let name=document.getElementById('staffMenuName').value.trim(),price=Number(document.getElementById('staffMenuPrice').value),file=document.getElementById('staffMenuPhoto').files[0];if(!name||price<=0)return alert('Ilagay ang pangalan at tamang selling price.');try{let photo=await compressMenuPhoto(file);db.menu.push({id:Math.max(0,...db.menu.map(m=>m.id))+1,name,price,emoji:'🍽️',photo,sold:0,addedBy:'Staff'});document.getElementById('staffMenuName').value='';document.getElementById('staffMenuPrice').value='';document.getElementById('staffMenuPhoto').value='';save();alert('Nadagdag na ang paninda sa POS.')}catch(e){alert(e.message||'Hindi na-save ang picture.')}}
+function addCart(id){let m=db.menu.find(x=>x.id===id),c=cart.find(x=>x.id===id);c?c.qty++:cart.push({id,name:m.name,emoji:m.emoji,price:m.price,qty:1});renderCart()}function renderCart(){document.getElementById('cartList').innerHTML=cart.length?cart.map((c,i)=>`<div class="cartrow"><div><b>${c.emoji} ${c.name}</b><div class="muted">${money(c.price)} each</div></div><div class="qty"><button class="light" onclick="cartQty(${i},-1)">−</button>${c.qty}<button onclick="cartQty(${i},1)">+</button></div><b>${money(c.qty*c.price)}</b></div>`).join(''):'<div class="empty">Walang laman ang order.</div>';let total=cart.reduce((a,c)=>a+c.qty*c.price,0),cash=Number(document.getElementById('cash').value||0);document.getElementById('cartTotal').textContent=money(total);document.getElementById('change').textContent='Sukli: '+money(Math.max(0,cash-total))}function cartQty(i,n){cart[i].qty+=n;if(cart[i].qty<=0)cart.splice(i,1);renderCart()}function checkout(){let total=cart.reduce((a,c)=>a+c.qty*c.price,0),cash=Number(document.getElementById('cash').value||0);if(!cart.length)return alert('Magdagdag muna ng paninda.');if(cash<total)return alert('Kulang ang cash received.');let cashier=isStaff()?(document.getElementById('staffIdentity').value.trim()||'Staff (name not entered)'):'Admin';if(isStaff()&&!readDuty()[cashier])return alert('Mag-Start Duty muna bago mag-confirm ng sale.');let sale={id:'TXN-'+Date.now().toString().slice(-10),cashier,role:isStaff()?'Staff':'Admin',total,cash,change:cash-total,voided:false,items:cart.reduce((a,c)=>a+c.qty,0),lines:cart.map(c=>({...c})),time:new Date().toISOString()};db.sales.push(sale);inetQueue('sale',sale);sale.lines.forEach(c=>{let m=db.menu.find(x=>x.id===c.id);if(m)m.sold+=c.qty});cart=[];document.getElementById('cash').value='';document.getElementById('receipt').textContent='Sale recorded: '+sale.id+' • Sukli: '+money(sale.change);save();alert('Matagumpay ang benta!')}function voidSale(id){if(document.getElementById('role').value!=='Admin')return alert('Admin lamang ang puwedeng mag-correct ng confirmed sale.');let s=db.sales.find(x=>x.id===id);if(!s||s.voided)return;if(!confirm('I-VOID ang transaction na ito? Hindi buburahin ang record; lalagyan ito ng audit entry.'))return;s.voided=true;s.voidedAt=new Date().toISOString();s.voidedBy='Admin';s.auditNote='Admin void';save()}
+function renderSales(){
+ let search=(document.getElementById('reportSearch')?.value||'').toLowerCase(),dateFilter=document.getElementById('reportDate')?.value||'';
+ let filtered=[...db.sales].reverse().filter(s=>(!dateFilter||new Date(s.time).toISOString().slice(0,10)===dateFilter)&&(`${s.id} ${s.cashier||'Legacy'}`).toLowerCase().includes(search));
+ let valid=filtered.filter(s=>!s.voided),total=valid.reduce((a,s)=>a+Number(s.total||0),0);
+ let count=document.getElementById('reportCount');if(count)count.textContent=valid.length;
+ let totalEl=document.getElementById('reportTotal');if(totalEl)totalEl.textContent=money(total);
+ let grouped={};valid.forEach(s=>{let n=s.cashier||'Legacy';grouped[n]??={count:0,total:0,items:0};grouped[n].count++;grouped[n].total+=Number(s.total||0);grouped[n].items+=Number(s.items||0)});
+ let sum=Object.entries(grouped).map(([n,v])=>`<div class="menuitem"><div><b>${n}</b><div class="muted">${v.count} txn • ${v.items} items</div></div><b>${money(v.total)}</b></div>`).join('')||'<div class="empty">No sales for this filter.</div>';
+ let sumEl=document.getElementById('reportStaffSummary');if(sumEl)sumEl.innerHTML=sum;
+ document.getElementById('salesList').innerHTML=filtered.map(s=>`<details class="txn-details"><summary><span class="txn-summary-main"><span class="txn-summary-id">${s.id}</span><span class="txn-summary-meta">${new Date(s.time).toLocaleString()} · ${s.cashier||'Legacy'}${s.voided?' · VOIDED':''}</span></span><span style="text-align:right"><span class="txn-summary-total">${money(s.total)}</span><br><span class="txn-expand-hint">Tap for details ▾</span></span></summary><div class="txn-body"><div class="muted" style="margin-bottom:5px">Seller: <b>${s.cashier||'Legacy'}</b> · Transaction: ${s.id}</div><table><thead><tr><th>Item</th><th>Qty</th><th>Price</th><th>Amount</th></tr></thead><tbody>${(s.lines||[]).map(c=>`<tr><td>${c.name}</td><td>${c.qty}</td><td>${money(c.price)}</td><td>${money(c.qty*c.price)}</td></tr>`).join('')}</tbody></table><div class="muted" style="margin-top:6px">Cash: ${money(s.cash)} · Change: ${money(s.change)}</div>${s.voided?`<div class="muted">Audit: ${s.voidedBy||'Admin'} · ${s.auditNote||'Voided'}</div>`:''}${!s.voided&&document.getElementById('role').value==='Admin'?`<div style="margin-top:7px;text-align:right"><button class="mini danger" onclick="voidSale('${s.id}')">Void transaction</button></div>`:''}</div></details>`).join('')||'<div class="empty">No transaction records.</div>';
+}function renderStaffMonitor(){
+ let duty=readDuty(),names=Object.keys(duty),list=document.getElementById('liveStaffList');
+ if(list)list.innerHTML=names.length?names.map(n=>`<div class="menuitem"><div><b>🟢 ${n}</b><div class="muted">Started: ${new Date(duty[n].startedAt).toLocaleString()}</div></div><span class="status approved">ON DUTY</span></div>`).join(''):'<div class="empty">Walang naka-duty na staff sa device na ito.</div>';
+ let today=new Date().toDateString(),by={};db.sales.filter(s=>!s.voided&&new Date(s.time).toDateString()===today).forEach(s=>{let n=s.cashier||'Legacy';by[n]??={count:0,total:0};by[n].count++;by[n].total+=Number(s.total||0)});
+ let sum=document.getElementById('staffSalesSummary');if(sum)sum.innerHTML=Object.entries(by).map(([n,v])=>`<div class="menuitem"><div><b>${n}</b><div class="muted">${v.count} transactions today</div></div><b>${money(v.total)}</b></div>`).join('')||'<div class="empty">Wala pang benta ngayong araw.</div>';
+ let recent=document.getElementById('staffRecentTx');if(recent)recent.innerHTML=[...db.sales].filter(s=>!s.voided).reverse().slice(0,5).map(s=>`<div class="menuitem"><div><b>${s.id}</b><div class="muted">${s.cashier||'Legacy'} • ${new Date(s.time).toLocaleTimeString()}</div></div><b>${money(s.total)}</b></div>`).join('')||'<div class="empty">Wala pang transactions.</div>';
+}
+
+const MENU_NAME_CATALOG=[
+ ['Chicken Noodles','🍲'],['Tinolang Manok','🍲'],['Adobong Manok','🍗'],['Halang-halang na Manok','🍗'],['Fried Chicken','🍗'],['Chicken Curry','🍛'],['Chicken Afritada','🍲'],['Chicken Adobo','🍗'],['Chicken Inasal','🍗'],
+ ['Adobong Baboy','🍖'],['Bicol Express','🥘'],['Pork Menudo','🍲'],['Pork Sinigang','🍲'],['Pork Afritada','🍲'],['Pork Steak','🥩'],['Pork BBQ','🍢'],['Dinuguan','🍲'],['Pork Sisig','🥘'],['Marinated Pork','🍖'],
+ ['Beef Caldereta','🍲'],['Beef Steak','🥩'],['Beef Mechado','🍲'],['Beef Sinigang','🍲'],
+ ['Sinigang na Isda','🐟'],['Paksiw na Isda','🐟'],['Fried Fish','🐟'],['Escabeche','🐟'],['Fish Tinola','🍲'],
+ ['Ginisang Gulay','🥬'],['Chop Suey','🥕'],['Pinakbet','🥬'],['Laing','🥬'],['Tortang Talong','🍆'],['Ginisang Monggo','🥣'],['Lumpiang Gulay','🥟'],
+ ['Pancit','🍜'],['Pancit Canton','🍜'],['Spaghetti','🍝'],['Carbonara','🍝'],['Pork Siomai','🥟'],['Lumpia Shanghai','🥟'],
+ ['1 Cup Rice','🍚'],['Extra Rice','🍚'],['Extra Egg','🍳'],['Boiled Egg','🥚'],['Soft Drinks','🥤'],['Bottled Water','💧']
+];
+let editMenuId=null;
+function hideMenuSuggestions(){const box=document.getElementById('menuNameSuggestions');if(box)box.style.display='none'}
+function showMenuSuggestions(){
+ const input=document.getElementById('menuName'),box=document.getElementById('menuNameSuggestions');
+ if(!input||!box||isStaff())return;
+ const q=input.value.trim().toLowerCase();
+ if(!q){box.style.display='none';return}
+ const map=new Map();
+ db.menu.forEach(m=>map.set(m.name.toLowerCase(),{name:m.name,emoji:m.emoji||'🍲',price:m.price,existing:true,id:m.id}));
+ MENU_NAME_CATALOG.forEach(([name,emoji])=>{if(!map.has(name.toLowerCase()))map.set(name.toLowerCase(),{name,emoji,existing:false})});
+ const matches=[...map.values()].filter(x=>x.name.toLowerCase().startsWith(q)).sort((a,b)=>{
+  const ap=a.name.toLowerCase().startsWith(q)?0:1,bp=b.name.toLowerCase().startsWith(q)?0:1;
+  return ap-bp||Number(b.existing)-Number(a.existing)||a.name.localeCompare(b.name);
+ }).slice(0,8);
+ if(!matches.length){box.style.display='none';return}
+ box.innerHTML=matches.map((x,i)=>`<button type="button" class="menu-suggestion" onmousedown="event.preventDefault()" onclick="chooseMenuSuggestion(${i})"><span class="menu-suggestion-icon">${x.emoji}</span><span class="menu-suggestion-copy"><b>${x.name}</b><small>${x.existing?'Already in menu · Tap to edit':'Suggested menu item'}</small></span><span class="menu-suggestion-arrow">›</span></button>`).join('');
+ window._inetMenuSuggestionMatches=matches;box.style.display='block';
+}
+function chooseMenuSuggestion(index){
+ const item=window._inetMenuSuggestionMatches?.[index];if(!item)return;
+ document.getElementById('menuName').value=item.name;
+ document.getElementById('menuEmoji').value=item.emoji;
+ const existing=item.existing?db.menu.find(m=>m.id===item.id):null;
+ editMenuId=existing?existing.id:null;
+ document.getElementById('menuPrice').value=existing?existing.price:'';
+ hideMenuSuggestions();
+}
+function openMenuForm(){if(isStaff())return;document.getElementById('menuName').focus()}function saveMenu(){if(document.getElementById('role').value!=='Admin')return alert('Admin lamang ang puwedeng magdagdag ng menu.');let name=document.getElementById('menuName').value.trim(),price=Number(document.getElementById('menuPrice').value);if(!name||price<=0)return alert('Ilagay ang pangalan at presyo.');let data={name,price,emoji:document.getElementById('menuCustomIcon').value||document.getElementById('menuEmoji').value};if(editMenuId){let m=db.menu.find(x=>x.id===editMenuId);if(m)Object.assign(m,data)}else{if(db.menu.some(m=>m.name.toLowerCase()===name.toLowerCase()))return alert('Nasa Menu na ang item. Piliin ito sa suggestions para i-edit.');db.menu.push({id:Math.max(0,...db.menu.map(m=>m.id))+1,...data,sold:0})}editMenuId=null;hideMenuSuggestions();document.getElementById('menuName').value='';document.getElementById('menuPrice').value='';document.getElementById('menuCustomIcon').value='';document.getElementById('menuIconPreview').textContent='🍲';save()}function renderMenu(){document.getElementById('menuList').innerHTML=db.menu.map(m=>`<div class="product"><div class="pic">${iconHtml(m.emoji)}</div><b>${m.name}</b><strong>${money(m.price)}</strong><small>${m.sold} sold</small><button class="danger" onclick="deleteMenu(${m.id})">Remove</button></div>`).join('')}function deleteMenu(id){if(document.getElementById('role').value!=='Admin')return alert('Admin lamang ang puwedeng magtanggal ng menu.');if(confirm('Tanggalin ang menu item?')){db.menu=db.menu.filter(m=>m.id!==id);save()}}
+function renderAll(){renderDash();renderStocks();renderOrders();renderCustomerOrders();renderCustomerStore();renderPOSMenu();renderCart();renderMenu();renderSales();renderStaffMonitor();document.getElementById('roleName').textContent=document.getElementById('role').value}document.getElementById('role').onchange=()=>{document.getElementById('roleName').textContent=document.getElementById('role').value;applyRoleView();renderAll()};document.getElementById('staffIdentity').addEventListener('input',updateDutyButton);function tick(){let d=new Date();document.getElementById('today').textContent=d.toLocaleDateString('en-PH',{month:'short',day:'numeric',year:'numeric'});document.getElementById('clock').textContent=d.toLocaleTimeString('en-PH',{hour:'numeric',minute:'2-digit'})}tick();setInterval(tick,30000);refreshStockCategoryOptions('Manok');renderAll();inetUpdateNetworkStatus();
+/* Installable offline shell. The first successful visit caches the app shell. */
+if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('Offline shell registration failed',e)));}
+
+</script><style id="inet-auth-styles">
+#inetAuthGate{position:fixed;inset:0;z-index:99999;background:linear-gradient(145deg,#102e25,#214d3b);display:flex;align-items:center;justify-content:center;padding:18px;font-family:inherit}
+#inetAuthGate[hidden]{display:none!important}
+.inet-auth-card{width:min(100%,420px);background:#fffdf7;border-radius:22px;padding:25px;box-shadow:0 18px 60px #0005;color:#18382d}
+.inet-auth-brand{text-align:center;margin-bottom:22px}.inet-auth-logo{font-size:34px}.inet-auth-brand h1{font-size:21px;margin:7px 0 4px}.inet-auth-brand p{font-size:12px;color:#718078;margin:0}
+.inet-auth-card h2{font-size:19px;margin:0 0 7px}.inet-auth-sub{font-size:12px;color:#6c7b73;margin:0 0 18px}
+.inet-auth-card label{display:block;font-size:12px;font-weight:700;margin:12px 0 5px}
+.inet-auth-card input{width:100%;box-sizing:border-box;padding:13px 12px;border:1px solid #d5dfd8;border-radius:10px;font:inherit;font-size:15px;background:white;color:#17372b}
+.inet-auth-card button{width:100%;border:0;border-radius:10px;padding:13px;margin-top:16px;background:#1d6549;color:white;font-weight:700;font-size:14px}
+.inet-auth-error{min-height:18px;color:#b42318;font-size:12px;margin-top:10px}.inet-auth-hint{font-size:11px;color:#748078;margin-top:14px;line-height:1.5}
+.inet-pin-input{text-align:center;letter-spacing:10px;font-size:24px!important;font-weight:700}
+</style>
+<div id="inetAuthGate" hidden>
+ <div class="inet-auth-card">
+  <div class="inet-auth-brand"><div class="inet-auth-logo">🏪</div><h1>INET CARENDERIA</h1><p>Secure Owner / Admin Portal</p></div>
+  <section id="inetAuthLogin">
+   <h2>Sign in</h2><p class="inet-auth-sub">Enter your username and password to continue.</p>
+   <label for="inetAuthUsername">Username</label><input id="inetAuthUsername" autocomplete="username" placeholder="Username" maxlength="32">
+   <label for="inetAuthPassword">Password</label><input id="inetAuthPassword" type="password" autocomplete="current-password" placeholder="Password">
+   <button id="inetAuthLoginBtn" type="button">Sign in</button>
+   <div class="inet-auth-error" id="inetAuthLoginError" role="alert"></div>
+   <p class="inet-auth-hint">First-time setup uses the temporary credentials provided by the Owner. You will be required to replace them immediately.</p>
+  </section>
+  <section id="inetAuthCredentials" hidden>
+   <h2>Set your new username and password</h2><p class="inet-auth-sub">Required on first login. The temporary login will stop working after this step.</p>
+   <label for="inetNewUsername">New username</label><input id="inetNewUsername" autocomplete="username" minlength="4" maxlength="32" placeholder="Choose a new username">
+   <label for="inetNewPassword">New password</label><input id="inetNewPassword" type="password" autocomplete="new-password" placeholder="At least 10 characters">
+   <label for="inetConfirmPassword">Confirm new password</label><input id="inetConfirmPassword" type="password" autocomplete="new-password" placeholder="Repeat new password">
+   <button id="inetSaveCredentials" type="button">Save and continue</button>
+   <div class="inet-auth-error" id="inetCredentialsError" role="alert"></div>
+  </section>
+  <section id="inetAuthPinSetup" hidden>
+   <h2>Create your six-digit PIN</h2><p class="inet-auth-sub">This PIN is separate from your password and is required for every Owner/Admin login.</p>
+   <label for="inetNewPin">Six-digit PIN</label><input id="inetNewPin" class="inet-pin-input" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6" placeholder="••••••">
+   <label for="inetConfirmPin">Confirm six-digit PIN</label><input id="inetConfirmPin" class="inet-pin-input" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6" placeholder="••••••">
+   <button id="inetSavePin" type="button">Save PIN and open dashboard</button>
+   <div class="inet-auth-error" id="inetPinSetupError" role="alert"></div>
+  </section>
+  <section id="inetAuthPin" hidden>
+   <h2>Enter your six-digit PIN</h2><p class="inet-auth-sub">Password accepted. Enter your Admin PIN to open the dashboard.</p>
+   <label for="inetLoginPin">Six-digit PIN</label><input id="inetLoginPin" class="inet-pin-input" type="password" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••">
+   <button id="inetVerifyPin" type="button">Verify PIN</button>
+   <div class="inet-auth-error" id="inetPinError" role="alert"></div>
+  </section>
+ </div>
+</div>
+<script id="inet-auth-client">
+(()=>{
+ const gate=document.getElementById("inetAuthGate");
+ if(!gate)return;
+ const api=(window.INET_API_BASE||"").replace(/\/$/,"");
+ const $=id=>document.getElementById(id);
+ const sections=["inetAuthLogin","inetAuthCredentials","inetAuthPinSetup","inetAuthPin"];
+ const show=name=>{sections.forEach(id=>$(id).hidden=id!==name);gate.hidden=false;};
+ const error=(id,msg)=>$(id).textContent=msg||"";
+ const request=async(path,body)=>{
+  const response=await fetch(api+"/api/auth/"+path,{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify(body||{})});
+  let data={};try{data=await response.json()}catch{}
+  if(!response.ok)throw new Error(data.error||"Unable to complete request.");
+  return data;
+ };
+ const unlock=()=>{
+  gate.hidden=true;
+  const role=$("role");if(role){role.value="Admin";role.dispatchEvent(new Event("change"));}
+ };
+ const login=async()=>{
+  error("inetAuthLoginError","");
+  try{
+   const data=await request("login",{username:$("inetAuthUsername").value,password:$("inetAuthPassword").value});
+   if(data.next==="credentials_pending")show("inetAuthCredentials");
+   else if(data.next==="pin_setup_pending")show("inetAuthPinSetup");
+   else if(data.next==="pin_pending")show("inetAuthPin");
+   else if(data.next==="authenticated"||data.next==="dashboard")unlock();
+   else throw new Error("Unexpected login state.");
+  }catch(e){error("inetAuthLoginError",e.message);}
+ };
+ $("inetAuthLoginBtn").addEventListener("click",login);
+ $("inetAuthPassword").addEventListener("keydown",e=>{if(e.key==="Enter")login();});
+ $("inetSaveCredentials").addEventListener("click",async()=>{
+  error("inetCredentialsError","");
+  try{await request("setup-credentials",{username:$("inetNewUsername").value,password:$("inetNewPassword").value,confirmPassword:$("inetConfirmPassword").value});show("inetAuthPinSetup");}
+  catch(e){error("inetCredentialsError",e.message);}
+ });
+ $("inetSavePin").addEventListener("click",async()=>{
+  error("inetPinSetupError","");
+  try{await request("setup-pin",{pin:$("inetNewPin").value,confirmPin:$("inetConfirmPin").value});unlock();}
+  catch(e){error("inetPinSetupError",e.message);}
+ });
+ $("inetVerifyPin").addEventListener("click",async()=>{
+  error("inetPinError","");
+  try{await request("pin",{pin:$("inetLoginPin").value});unlock();}
+  catch(e){$("inetLoginPin").value="";$("inetAuthUsername").value="";$("inetAuthPassword").value="";show("inetAuthLogin");error("inetAuthLoginError","PIN was incorrect or expired. Please sign in again.");}
+ });
+ const role=$("role");
+ if(role){
+  const originalChange=role.onchange;
+  role.addEventListener("change",()=>{
+   if(role.value==="Customer"){gate.hidden=true;return;}
+   gate.hidden=false;show("inetAuthLogin");
+  });
+ }
+ const start=async()=>{
+  if(role&&role.value==="Customer")return;
+  gate.hidden=false;show("inetAuthLogin");
+  try{
+   const r=await fetch(api+"/api/auth/me",{credentials:"include"});
+   if(r.ok){const data=await r.json();if(data.authenticated)unlock();}
+  }catch(e){error("inetAuthLoginError","Authentication server is not connected yet. Please try again when the server is online.");}
+ };
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
+})();
+</script>
+</body></html>
