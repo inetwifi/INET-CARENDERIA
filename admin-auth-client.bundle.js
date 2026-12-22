@@ -28179,6 +28179,73 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       staffSay(e.message);
     }
   };
+  var OWNER_EMAIL = "inetwifisantillan@gmail.com";
+  window.inetShowOwnerSetup = () => {
+    const panel = el("ownerSetupPanel");
+    if (panel) panel.hidden = false;
+    const email3 = el("ownerSetupEmail");
+    if (email3) email3.value = OWNER_EMAIL;
+    say("Owner setup is restricted to the approved Owner email address.");
+  };
+  window.inetStartOwnerSetup = async () => {
+    if (busy) return;
+    busy = true;
+    const button = el("ownerSetupStart");
+    if (button) button.disabled = true;
+    try {
+      const email3 = String(el("ownerSetupEmail").value || "").trim().toLowerCase();
+      const name2 = String(el("ownerSetupName").value || "INET CARENDERIA Owner").trim();
+      const password = String(el("ownerSetupPassword").value || "");
+      if (email3 !== OWNER_EMAIL) throw new Error("Owner email does not match the authorized account.");
+      if (password.length < 10) throw new Error("Use a password with at least 10 characters.");
+      if (password.length > 128) throw new Error("Password must be 128 characters or fewer.");
+      say("Creating the Owner login and sending the email verification code...");
+      const result = await authClient.signUp.email({ email: email3, password, name: name2 });
+      if (result?.error) throw new Error(result.error.message || "Owner registration failed.");
+      el("ownerOtpPanel").hidden = false;
+      el("ownerSetupPassword").value = "";
+      say("Verification code requested. Check the Owner email inbox and spam folder.");
+    } catch (error62) {
+      say(error62.message || "Owner setup failed.");
+    } finally {
+      busy = false;
+      if (button) button.disabled = false;
+    }
+  };
+  window.inetVerifyOwnerSetup = async () => {
+    if (busy) return;
+    busy = true;
+    const button = el("ownerVerifyButton");
+    if (button) button.disabled = true;
+    try {
+      const otp = String(el("ownerSetupOtp").value || "").trim();
+      if (!/^\d{6}$/.test(otp)) throw new Error("Enter the six-digit code from the Owner email.");
+      say("Verifying Owner email...");
+      const verified = await authClient.emailOtp.verifyEmail({ email: OWNER_EMAIL, otp });
+      if (verified?.error) throw new Error(verified.error.message || "Email verification failed.");
+      let sessionResult = await authClient.getSession();
+      let session = sessionResult?.data?.session;
+      if (!session?.token) {
+        const password = window.prompt("Email verified. Enter the password you just created to finish Owner activation:");
+        if (!password) throw new Error("Email verified. Sign in with your new Owner password to finish activation.");
+        const signed = await authClient.signIn.email({ email: OWNER_EMAIL, password });
+        if (signed?.error) throw new Error(signed.error.message || "Owner sign-in failed.");
+        sessionResult = await authClient.getSession();
+        session = sessionResult?.data?.session;
+      }
+      if (!session?.token) throw new Error("Verified, but no secure session was returned. Sign in again.");
+      const response = await fetch(API_BASE_URL + "/auth/bootstrap-owner", { method: "POST", headers: { Authorization: "Bearer " + session.token, "Content-Type": "application/json" }, credentials: "omit", body: JSON.stringify({ displayName: el("ownerSetupName").value.trim() }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Owner activation failed.");
+      setAdminPortal({ ...data.user, token: session.token });
+      say("Owner account verified and activated. You now have Admin access.");
+    } catch (error62) {
+      say(error62.message || "Owner verification failed.");
+    } finally {
+      busy = false;
+      if (button) button.disabled = false;
+    }
+  };
   async function restoreAdminSession() {
     try {
       const session = await authClient.getSession();
