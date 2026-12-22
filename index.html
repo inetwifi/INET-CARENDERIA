@@ -859,9 +859,13 @@ if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.ser
   if(!response.ok)throw new Error(data.error||"Unable to complete request.");
   return data;
  };
+ let internalRoleChange=false;
  const unlock=(roleName="owner")=>{
+  const role=$("role");
+  internalRoleChange=true;
+  if(role){role.value=(roleName==="staff"?"Staff":"Admin");role.dispatchEvent(new Event("change"));}
   gate.hidden=true;
-  const role=$("role");if(role){role.value=(roleName==="staff"?"Staff":"Admin");role.dispatchEvent(new Event("change"));}
+  internalRoleChange=false;
  };
  const login=async()=>{
   error("inetAuthLoginError","");
@@ -895,6 +899,7 @@ if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.ser
  if(role){
   const originalChange=role.onchange;
   role.addEventListener("change",()=>{
+   if(internalRoleChange)return;
    if(role.value==="Customer"){gate.hidden=true;return;}
    gate.hidden=false;show("inetAuthLogin");
   });
