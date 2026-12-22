@@ -20,6 +20,7 @@ jobs:
         run: |
           node --check backend/staff-auth-router.mjs
           node --check staff-auth-client.js
+          node --check neon-function/index.js
       - name: Check inline JavaScript in index.html
         run: |
           python3 - <<'PY'
