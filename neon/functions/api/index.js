@@ -1,0 +1,9 @@
+import {createRemoteJWKSet,jwtVerify} from "jose";
+import {neon} from "@neondatabase/serverless";
+const ORIGIN=process.env.ALLOWED_ORIGIN||"https://inetwifi.github.io";
+const AUTH_BASE=process.env.NEON_AUTH_BASE_URL, JWKS_URL=process.env.NEON_AUTH_JWKS_URL, DB_URL=process.env.DATABASE_URL;
+let jwks,sql;
+const headers={ "Access-Control-Allow-Origin":ORIGIN,"Access-Control-Allow-Methods":"GET,OPTIONS","Access-Control-Allow-Headers":"Content-Type,Authorization","Vary":"Origin" };
+const out=(data,status=200)=>Response.json(data,{status,headers});
+async function user(req){const h=req.headers.get("authorization")||"";if(!h.startsWith("Bearer ")||!AUTH_BASE||!JWKS_URL)return null;try{jwks ||= createRemoteJWKSet(new URL(JWKS_URL));const {payload}=await jwtVerify(h.slice(7),jwks,{issuer:new URL(AUTH_BASE).origin});return typeof payload.sub==="string"?payload:null;}catch{return null;}}
+export default {async fetch(req){const origin=req.headers.get("origin");if(req.method==="OPTIONS")return new Response(null,{status:204,headers});if(origin&&origin!==ORIGIN)return Response.json({error:"Origin not allowed"},{status:403});const u=new URL(req.url);if(req.method==="GET"&&u.pathname==="/health")return out({service:"INET CARENDERIA API",status:"ok",environment:"test"});if(req.method==="GET"&&u.pathname==="/auth/me"){const p=await user(req);if(!p)return out({error:"Unauthorized"},401);if(!DB_URL)return out({error:"Database not configured"},503);sql ||= neon(DB_URL);const rows=await sql`select id::text,display_name,role,active from public.app_users where id::text=${p.sub} limit 1`;if(!rows.length||!rows[0].active)return out({error:"Account not authorized"},403);return out({authenticated:true,user:{id:rows[0].id,name:rows[0].display_name,role:rows[0].role}});}return out({error:"Not found"},404);}};
