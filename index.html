@@ -544,6 +544,31 @@ main{margin-left:184px!important}
   header{margin-left:36px!important;width:calc(100% - 36px)!important}
 }
 
+
+/* CUSTOMER PUBLIC VIEW: no internal navigation or staff/admin access controls */
+body.customer-mode .side-menu,
+body.customer-mode .side-overlay,
+body.customer-mode #menuToggle,
+body.customer-mode header .headright{display:none!important}
+body.customer-mode main{
+  margin-left:0!important;
+  width:100%!important;
+  max-width:100%!important;
+  padding-left:10px!important;
+  padding-right:10px!important;
+}
+body.customer-mode header{
+  margin-left:0!important;
+  width:100%!important;
+  min-height:48px!important;
+}
+body.customer-mode #store{display:block!important}
+body.customer-mode #store .welcome{margin-top:8px}
+@media(max-width:700px){
+  body.customer-mode main{padding:8px 8px 20px!important}
+  body.customer-mode #store .products{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+
 </style></head>
 <body>
 <header><button id="menuToggle" type="button" aria-label="Open menu" onclick="toggleSideMenu()">☰</button><div class="brand"><div class="logo">🏪</div><div><b>INET CARENDERIA</b><small>Karinderya Management</small></div></div><div class="headright"><span>🔔</span><input id="staffIdentity" class="field staff-only" style="display:none;width:92px" placeholder="Staff name"><button id="dutyToggle" class="staff-only" style="display:none;padding:7px 8px;font-size:10px" onclick="toggleDuty()">Start Duty</button><button id="openAdminLogin" class="light" type="button" onclick="inetOpenAdminLogin()">Admin Login</button><button id="openStaffLogin" class="light" type="button" onclick="inetOpenStaffLogin()">Staff Login</button><select id="role" class="field" aria-label="Portal"><option>Customer</option></select></div></header>
@@ -750,7 +775,7 @@ function buildSideMenu(role){
  const items=customer?[['store','🍽️','Order']]:staff?[['inventory','📦','Stocks'],['orders','🛒','Orders'],['pos','🧾','POS']]:[['dashboard','⌂','Home'],['inventory','📦','Stocks'],['orders','🛒','Orders'],['pos','🧾','POS'],['staff','👥','Staff'],['sales','📊','Reports']];
  document.getElementById('sideMenu').innerHTML='<div style="font-weight:800;color:#07512e;padding:8px 10px 14px;font-size:15px">☰ MENU</div>'+items.map(([id,ico,label])=>'<button data-go="'+id+'" onclick="go(\''+id+'\');closeSideMenu()"><span>'+ico+'</span>'+label+'</button>').join('');
 }
-function applyRoleView(){const role=document.getElementById('role').value,staff=role==='Staff',customer=role==='Customer';buildSideMenu(role);document.querySelectorAll('.admin-only').forEach(el=>el.style.display=(staff||customer)?'none':'');document.querySelectorAll('.staff-only').forEach(el=>el.style.display=staff?'block':'none');document.querySelectorAll('.customer-only').forEach(el=>el.style.display=customer?'block':'none');document.getElementById('staffStockNote').style.display=staff?'block':'none';document.getElementById('offlineStatus').style.display=customer?'none':'';if(customer){document.getElementById('bottomNav').innerHTML='<button class="active" data-go="store" onclick="go(\'store\')"><span>🍽️</span>Order</button>';go('store')}else if(staff){document.getElementById('bottomNav').innerHTML='<button data-go="inventory" onclick="go(\'inventory\')"><span>📦</span>Stocks</button><button data-go="orders" onclick="go(\'orders\')"><span>🛒</span>Orders</button><button data-go="pos" onclick="go(\'pos\')"><span>🧾</span>POS</button>';go('pos');updateDutyButton()}else{document.getElementById('bottomNav').innerHTML='<button class="active" data-go="dashboard" onclick="go(\'dashboard\')"><span>⌂</span>Home</button><button data-go="inventory" onclick="go(\'inventory\')"><span>📦</span>Stocks</button><button data-go="orders" onclick="go(\'orders\')"><span>🛒</span>Orders</button><button data-go="pos" onclick="go(\'pos\')"><span>🧾</span>POS</button><button data-go="staff" onclick="go(\'staff\')"><span>👥</span>Staff</button><button data-go="sales" onclick="go(\'sales\')"><span>📊</span>Reports</button>';go('dashboard')}}
+function applyRoleView(){const role=document.getElementById('role').value,staff=role==='Staff',customer=role==='Customer';document.body.classList.toggle('customer-mode',customer);buildSideMenu(role);document.querySelectorAll('.admin-only').forEach(el=>el.style.display=(staff||customer)?'none':'');document.querySelectorAll('.staff-only').forEach(el=>el.style.display=staff?'block':'none');document.querySelectorAll('.customer-only').forEach(el=>el.style.display=customer?'block':'none');document.getElementById('staffStockNote').style.display=staff?'block':'none';document.getElementById('offlineStatus').style.display=customer?'none':'';if(customer){document.getElementById('bottomNav').innerHTML='<button class="active" data-go="store" onclick="go(\'store\')"><span>🍽️</span>Order</button>';go('store')}else if(staff){document.getElementById('bottomNav').innerHTML='<button data-go="inventory" onclick="go(\'inventory\')"><span>📦</span>Stocks</button><button data-go="orders" onclick="go(\'orders\')"><span>🛒</span>Orders</button><button data-go="pos" onclick="go(\'pos\')"><span>🧾</span>POS</button>';go('pos');updateDutyButton()}else{document.getElementById('bottomNav').innerHTML='<button class="active" data-go="dashboard" onclick="go(\'dashboard\')"><span>⌂</span>Home</button><button data-go="inventory" onclick="go(\'inventory\')"><span>📦</span>Stocks</button><button data-go="orders" onclick="go(\'orders\')"><span>🛒</span>Orders</button><button data-go="pos" onclick="go(\'pos\')"><span>🧾</span>POS</button><button data-go="staff" onclick="go(\'staff\')"><span>👥</span>Staff</button><button data-go="sales" onclick="go(\'sales\')"><span>📊</span>Reports</button>';go('dashboard')}}
 function renderDash(){let today=new Date().toDateString(),sales=db.sales.filter(s=>!s.voided&&new Date(s.time).toDateString()===today);document.getElementById('dashSales').textContent=money(sales.reduce((a,s)=>a+s.total,0));document.getElementById('dashSold').textContent=sales.reduce((a,s)=>a+s.items,0);document.getElementById('dashRequests').textContent=db.orders.filter(o=>o.status==='Pending').length;document.getElementById('dashLow').textContent=db.stocks.filter(s=>s.qty<=1).length;let req=db.orders.slice(-3).reverse();document.getElementById('recentRequests').innerHTML=req.length?req.map(o=>`<div class="request"><div class="thumb">${o.emoji}</div><div><b>${o.name}</b><small>${o.qty} ${o.unit}</small></div><div class="who"><small>Request by:</small><br>${o.by}</div><span class="status ${o.status.toLowerCase()}">${o.status}</span></div>`).join(''):'<div class="empty">Wala pang stock request.</div>';let top=[...db.menu].sort((a,b)=>b.sold-a.sold).slice(0,4);document.getElementById('topMenu').innerHTML=top.map(m=>`<div class="product"><div class="pic">${iconHtml(m.emoji)}</div><b>${m.name}</b><strong>${money(m.price)}</strong><small>${m.sold} sold</small></div>`).join('')}
 
 function hideInventorySearchSuggestions(){
