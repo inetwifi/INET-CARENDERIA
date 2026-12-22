@@ -1,7 +1,6 @@
 import crypto from "node:crypto";
 import { promisify } from "node:util";
 import { Pool } from "pg";
-import { attachDatabasePool } from "@neon/functions";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 
 const scrypt=promisify(crypto.scrypt);
@@ -17,7 +16,7 @@ const norm=v=>String(v||"").trim().normalize("NFKC").replace(/\s+/g," ").toLower
 const makeToken=()=>crypto.randomBytes(32).toString("base64url");
 const digest=v=>crypto.createHash("sha256").update(v).digest("hex");
 const validPin=v=>/^\d{6}$/.test(String(v||""));
-const db=()=>{if(!DB_URL)throw new Error("DATABASE_URL is not available in this Neon Function.");pool ||= new Pool({connectionString:DB_URL,max:5,idleTimeoutMillis:30000,connectionTimeoutMillis:10000});attachDatabasePool(pool);return pool;};
+const db=()=>{if(!DB_URL)throw new Error("DATABASE_URL is not available in this Neon Function.");pool ||= new Pool({connectionString:DB_URL,max:5,idleTimeoutMillis:30000,connectionTimeoutMillis:10000});return pool;};
 async function hashSecret(value){const salt=crypto.randomBytes(16);const key=await scrypt(value,salt,64);return "scrypt:"+salt.toString("hex")+":"+Buffer.from(key).toString("hex");}
 async function verifySecret(value,encoded){if(!encoded||!encoded.startsWith("scrypt:"))return false;const [,salt,hex]=encoded.split(":");const expected=Buffer.from(hex||"","hex");if(!salt||!expected.length)return false;const actual=Buffer.from(await scrypt(value,Buffer.from(salt,"hex"),expected.length));return actual.length===expected.length&&crypto.timingSafeEqual(actual,expected);}
 async function identity(req){const auth=req.headers.get("authorization")||"";if(!auth.toLowerCase().startsWith("bearer ")||!AUTH_BASE||!JWKS_URL)return null;try{jwks ||= createRemoteJWKSet(new URL(JWKS_URL));const {payload}=await jwtVerify(auth.slice(7),jwks,{issuer:new URL(AUTH_BASE).origin});return typeof payload.sub==="string"?payload:null;}catch{return null;}}
