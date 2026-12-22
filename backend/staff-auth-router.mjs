@@ -4,11 +4,11 @@ import { promisify } from "node:util";
 import rateLimit from "express-rate-limit";
 
 const scrypt = promisify(crypto.scrypt);
-const norm = v => String(v || "").trim().normalize("NFKC").replace(/\\s+/g, " ").toLowerCase();
+const norm = v => String(v || "").trim().normalize("NFKC").replace(/\s+/g, " ").toLowerCase();
 const token = () => crypto.randomBytes(32).toString("base64url");
 const digest = v => crypto.createHash("sha256").update(v).digest("hex");
 const bearer = req => (req.get("authorization") || "").replace(/^Bearer /, "");
-const validPin = v => /^\\d{6}$/.test(String(v || ""));
+const validPin = v => /^\d{6}$/.test(String(v || ""));
 
 async function hash(v) {
   const salt = crypto.randomBytes(16);
@@ -41,7 +41,7 @@ export function createStaffAuthRouter({ pool, requireAdmin, sessionHours = 12 })
 
   // Admin registers the exact display name. The one-time setup code prevents name-only account claiming.
   r.post("/admin/staff", requireAdmin, async (req, res, next) => {
-    const name = String(req.body?.registeredName || "").trim().replace(/\\s+/g, " ");
+    const name = String(req.body?.registeredName || "").trim().replace(/\s+/g, " ");
     if (name.length < 2 || name.length > 120) return res.status(400).json({ error: "Invalid registered name." });
     const db = await pool.connect();
     try {
