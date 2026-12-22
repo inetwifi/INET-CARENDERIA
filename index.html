@@ -387,7 +387,58 @@ main{margin-left:184px!important}
  #menuToggle{display:none!important}
  header{z-index:40}
 }
-\n</style></head>
+\n
+/* MOBILE FIT FIX — compact sidebar, header and POS controls */
+@media(max-width:700px){
+  html,body{width:100%;max-width:100%;overflow-x:hidden}
+  .side-menu{width:64px!important;padding:9px 4px!important}
+  .side-menu>div:first-child{font-size:9px!important;letter-spacing:-.3px;padding:6px 0 9px!important}
+  .side-menu button{min-height:58px!important;margin:3px 0!important;padding:6px 1px!important;font-size:10px!important;gap:3px!important}
+  .side-menu button span{font-size:21px!important}
+  main{margin-left:64px!important;width:calc(100% - 64px)!important;max-width:calc(100% - 64px)!important;padding:8px 7px 28px!important;box-sizing:border-box}
+  header{min-height:52px!important;padding:6px 8px!important;gap:6px!important;display:flex!important;align-items:center!important;justify-content:space-between!important;flex-wrap:nowrap!important}
+  header .brand{gap:5px!important;min-width:0!important;flex:1 1 auto!important}
+  header .logo{font-size:22px!important;line-height:1!important}
+  header .brand b{font-size:12px!important;white-space:nowrap}
+  header .brand small{font-size:9px!important;white-space:nowrap}
+  header .headright{display:flex!important;align-items:center!important;gap:4px!important;min-width:0!important;flex:0 1 auto!important}
+  header .headright>span{display:none!important}
+  header .headright button{font-size:10px!important;line-height:1.1!important;padding:6px 6px!important;min-height:32px!important;white-space:nowrap}
+  header .headright select{font-size:11px!important;max-width:68px!important;min-width:0!important;padding:5px 3px!important;min-height:32px!important}
+  .panel{padding:10px!important;border-radius:14px!important;margin-bottom:9px!important;min-width:0!important}
+  .panelhead{gap:7px!important;align-items:center!important;flex-wrap:wrap!important}
+  .panelhead h2,.panel h2{font-size:16px!important;line-height:1.25!important}
+  .panelhead button{font-size:12px!important;padding:7px 9px!important;min-height:34px!important}
+  .page{min-width:0!important;width:100%!important}
+  .products{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important}
+  .product{min-width:0!important;padding:7px!important}
+  .product .pic{height:58px!important;min-height:58px!important;max-height:58px!important;font-size:34px!important}
+  .product b{font-size:12px!important;line-height:1.25!important}
+  .product strong{font-size:14px!important}
+  .product button{font-size:12px!important;min-height:34px!important;padding:7px 9px!important}
+  #pos .panel{padding:10px!important}
+  #pos .panelhead h2{font-size:16px!important}
+  #pos .panelhead button,#pos button{font-size:12px!important;min-height:36px!important;padding:7px 10px!important;line-height:1.2!important}
+  #pos #cartList{font-size:13px!important}
+  #pos .totalbar{font-size:16px!important;padding:10px!important;gap:8px!important}
+  #pos label{font-size:12px!important}
+  #pos #cash{font-size:16px!important;min-height:42px!important;padding:9px!important}
+  #pos #change{font-size:14px!important;line-height:1.25!important}
+  #pos .panelhead:has(#change){display:flex!important;flex-wrap:wrap!important;justify-content:space-between!important}
+  #pos .panelhead:has(#change) #change{flex:1 1 100px!important}
+  #pos .panelhead:has(#change) button{flex:0 1 150px!important;white-space:normal!important}
+  .toolbar,.formgrid{min-width:0!important}
+  .field,input,select{max-width:100%;box-sizing:border-box}
+}
+@media(max-width:390px){
+  header .brand small{display:none!important}
+  header .headright button{font-size:9px!important;padding:5px 4px!important}
+  header .headright select{max-width:58px!important}
+  main{padding-left:5px!important;padding-right:5px!important}
+  #pos .panelhead:has(#change) button{flex-basis:125px!important}
+}
+
+</style></head>
 <body>
 <header><button id="menuToggle" type="button" aria-label="Open menu" onclick="toggleSideMenu()">☰</button><div class="brand"><div class="logo">🏪</div><div><b>INET CARENDERIA</b><small>Karinderya Management</small></div></div><div class="headright"><span>🔔</span><input id="staffIdentity" class="field staff-only" style="display:none;width:92px" placeholder="Staff name"><button id="dutyToggle" class="staff-only" style="display:none;padding:7px 8px;font-size:10px" onclick="toggleDuty()">Start Duty</button><button id="openAdminLogin" class="light" type="button" onclick="inetOpenAdminLogin()">Admin Login</button><button id="openStaffLogin" class="light" type="button" onclick="inetOpenStaffLogin()">Staff Login</button><select id="role" class="field" aria-label="Portal"><option>Customer</option></select></div></header>
 <section id="staffAuthModal" hidden style="position:fixed;inset:0;z-index:1000;background:#10251bcc;padding:18px;display:none;align-items:center;justify-content:center">
