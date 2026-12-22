@@ -23,6 +23,7 @@ jobs:
         run: |
           node --check backend/staff-auth-router.mjs
           node --check staff-auth-client.js
+          node --check admin-auth-client.js
           node --check neon-function/index.js
       - name: Check inline JavaScript in index.html
         run: |
@@ -37,7 +38,9 @@ jobs:
           PY
           for file in /tmp/inet-inline-*.js; do node --check "$file"; done
       - name: Check Neon Function syntax
-        run: node --check neon/functions/api/index.js
+        run: |
+          node --check neon/functions/api/index.js
+          if [ -f admin-auth-client.bundle.js ]; then node --check admin-auth-client.bundle.js; fi
 
   bundle-neon-function:
     if: github.event_name == 'push'
@@ -80,8 +83,15 @@ jobs:
           response="$(curl --fail --silent --show-error https://br-soft-river-binz8emm-api.compute.c-5.ap-southeast-1.aws.neon.tech/health)"
           echo "$response"
           echo "$response" | grep -q '"status":"ok"'
+          echo "$response" | grep -q '"databaseConfigured":true'
+          echo "$response" | grep -q '"authConfigured":true'
       - name: Verify Admin routes fail closed without a login
         run: |
           status="$(curl --silent --output /tmp/admin.json --write-out '%{http_code}' https://br-soft-river-binz8emm-api.compute.c-5.ap-southeast-1.aws.neon.tech/admin/staff)"
           cat /tmp/admin.json
           test "$status" = "403"
+      - name: Verify protected identity endpoint rejects anonymous requests
+        run: |
+          status="$(curl --silent --output /tmp/auth-me.json --write-out '%{http_code}' https://br-soft-river-binz8emm-api.compute.c-5.ap-southeast-1.aws.neon.tech/auth/me)"
+          cat /tmp/auth-me.json
+          test "$status" = "401"
