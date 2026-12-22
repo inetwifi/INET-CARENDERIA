@@ -5,10 +5,13 @@ const API_BASE_URL = "https://br-soft-river-binz8emm-api.compute.c-5.ap-southeas
 const authClient = createAuthClient(AUTH_BASE_URL);
 let adminIdentity = null;
 let busy = false;
+let lastOneTimeCode = "";
 
 const el = id => document.getElementById(id);
 const say = value => { const node=el("adminAuthMessage"); if(node) node.textContent=value; };
-const staffSay = value => { const node=el("adminStaffMessage"); if(node) node.textContent=value; };
+const staffSay = value => { const node=el("adminStaffMessage"); if(node) node.textContent=value; const copy=el("adminCopyCode"); if(copy) copy.hidden=true; lastOneTimeCode=""; };
+function showOneTimeCode(message, code) { lastOneTimeCode=String(code||""); staffSay(message+" Code is visible only now; copy it and share privately."); const copy=el("adminCopyCode"); if(copy) copy.hidden=!lastOneTimeCode; }
+window.inetAdminCopyCode=async()=>{ if(!lastOneTimeCode)return; try{await navigator.clipboard.writeText(lastOneTimeCode);staffSay("One-time code copied. Share it privately with the Staff member.");}catch(error){window.prompt("Copy this one-time code:",lastOneTimeCode);} };
 async function getVerifiedAdmin() {
   const sessionResult = await authClient.getSession();
   if (sessionResult.error) throw new Error(sessionResult.error.message || "Unable to read sign-in session.");
@@ -20,7 +23,7 @@ async function getVerifiedAdmin() {
     credentials: "omit"
   });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error || "Admin authorization failed.");
+  if (!response.ok) throw new Error(response.status===401||response.status===403 ? "This sign-in is not linked to an active, verified Admin/Owner account on the test branch." : (data.error || "Admin authorization failed."));
   if (!["owner","admin"].includes(String(data.user?.role || "").toLowerCase())) {
     throw new Error("This account is not authorized for the Admin portal.");
   }
@@ -105,7 +108,7 @@ async function loadStaffAccounts(){
     reset.addEventListener("click",async()=>{
       reset.disabled=true;
       try{const result=await api("/admin/staff/"+encodeURIComponent(staff.id)+"/reset","POST",{});
-        staffSay("ONE-TIME RESET CODE for "+staff.registered_name+": "+result.oneTimeResetCode+" — copy and give it privately to the Staff member. It expires in 30 minutes.");
+        await loadStaffAccounts();showOneTimeCode("ONE-TIME RESET CODE for "+staff.registered_name+". It expires in 30 minutes.",result.oneTimeResetCode);
       }catch(e){staffSay(e.message);}finally{reset.disabled=false;}
     });
     actions.append(reset);
@@ -114,7 +117,7 @@ async function loadStaffAccounts(){
       rename.addEventListener("click",async()=>{
         const next=window.prompt("New Staff username:",staff.username_normalized);if(!next)return;
         rename.disabled=true;
-        try{await api("/admin/staff/"+encodeURIComponent(staff.id)+"/username","PATCH",{username:next});staffSay("Username updated.");await loadStaffAccounts();}
+        try{await api("/admin/staff/"+encodeURIComponent(staff.id)+"/username","PATCH",{username:next});await loadStaffAccounts();staffSay("Username updated.");}
         catch(e){staffSay(e.message);}finally{rename.disabled=false;}
       });
       actions.append(rename);
@@ -128,8 +131,8 @@ window.inetAdminCreateStaff=async()=>{
   try{
     const result=await api("/admin/staff","POST",{registeredName:name});
     input.value="";
-    staffSay("ONE-TIME SETUP CODE for "+result.staff.registered_name+": "+result.oneTimeSetupCode+" — copy and give it privately to the Staff member. It expires in 30 minutes.");
     await loadStaffAccounts();
+    showOneTimeCode("ONE-TIME SETUP CODE for "+result.staff.registered_name+". It expires in 30 minutes.",result.oneTimeSetupCode);
   }catch(e){staffSay(e.message);}
 };
 async function restoreAdminSession(){
