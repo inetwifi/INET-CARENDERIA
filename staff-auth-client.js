@@ -84,7 +84,7 @@
       role.value="Staff";
       role.disabled=true;
       const staffName=byId("staffIdentity");
-      if(staffName){staffName.value=byId("staffLoginName").value.trim();staffName.dispatchEvent(new Event("input"));}
+      if(staffName){staffName.value=result.staff?.name||byId("staffLoginName").value.trim();staffName.dispatchEvent(new Event("input"));}
       role.dispatchEvent(new Event("change"));
       inetCloseStaffLogin();
       message("Matagumpay ang Staff login.");
