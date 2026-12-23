@@ -1,11 +1,16 @@
 {
-  "name": "inet-carenderia-staff-auth",
+  "name": "inet-carenderia-api",
   "private": true,
   "type": "module",
   "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server.mjs",
+    "check": "node --check server.mjs && node --check staff-auth-router.mjs && node --check staff-purchase-router.mjs"
+  },
   "dependencies": {
     "express": "^5.1.0",
     "express-rate-limit": "^8.1.0",
+    "jose": "^6.1.0",
     "pg": "^8.16.3"
   }
 }
