@@ -74,3 +74,13 @@ Do not use Floot. Do not restart from zero. Do not redesign the approved dashboa
 - Verified all six tables and required columns/indexes exist on the test branch. Executed the five principal SELECT/join/aggregate query shapes used by the API against the test branch; all parsed/executed successfully.
 - Verified production branch remains unchanged: no `staff_purchase_orders` table and no `inventory_items.variant_label` column on production.
 - No production migration, production row update, Render deployment, or expense posting was performed. Full API transaction tests with test identities and actual receipt events remain outstanding.
+
+
+## Render API preparation — 2026-12-23
+- Added `backend/server.mjs`: Express server, Neon Auth JWT verification, verified Owner/Admin role lookup against `app_users` + `neon_auth.user`, Staff session router, purchase workflow router, CORS/security headers, health endpoint, generic client error handling, and graceful shutdown.
+- Updated `backend/package.json` with `npm start`, `npm run check`, and the `jose` dependency. Updated Admin auth client source and bundle to use `window.INET_API_BASE_URL` and expose the verified Admin token in memory for future API calls.
+- Updated fresh-install schema role constraint to allow `owner`, `admin`, and `staff`, matching the existing Neon test branch and Owner bootstrap implementation.
+- Added `render.yaml` for a free Singapore Render Web Service, no auto-deploy, and manual `DATABASE_URL` configuration. Render Blueprint planning succeeded: `INET CARENDERIA V22 API — Free Test`, Blueprint `exs-dclt5e29lscs73d0mcg0`. Proposed service name is `inet-carenderia-api-nd2o`, free plan, Singapore region, health check `/health`. Plan requires manual `DATABASE_URL` and has not been approved or applied.
+- Read-only Render inspection found no CARENDERIA web service and only one Render Postgres DB, `inet-store-pos-v2-db` (reserved for INET STORE POS). It was not reused and no Render resources have been created.
+- CI syntax validation has passed for the Staff UI, Staff auth router, purchase router, and Express server in run `51349077528`; latest commits are awaiting their own backup run.
+- Deployment remains blocked pending Owner review/approval of the planned free Render service and setting the dedicated CARENDERIA test-branch `DATABASE_URL`. No paid resource was created; no production database or live Pages code was changed.
