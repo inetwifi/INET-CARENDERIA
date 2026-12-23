@@ -6,7 +6,7 @@ create table if not exists app_users (
   id uuid primary key default gen_random_uuid(),
   email text unique not null,
   display_name text not null,
-  role text not null check (role in ('admin','staff')),
+  role text not null check (role in ('owner','admin','staff')),
   active boolean not null default true,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
