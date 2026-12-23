@@ -237,14 +237,25 @@ export function createStaffPurchaseRouter({ pool, requireAdmin }) {
           );
         } else if (action === "create_new") {
           if (!item.is_new_item_request) throw Object.assign(new Error("Only a new-item request can create a new Master List item."), { status: 400 });
-          const created = await client.query(
-            "insert into public.inventory_items(name,variant_label,unit,quantity,cost_price) values($1,$2,$3,$4,$5) returning id",
-            [item.item_name_snapshot, item.variant_snapshot || "Standard", item.unit_snapshot, round3(received), round2(price)]
-          );
-          targetId = created.rows[0].id;
-          storedAction = "add_existing";
+          if (item.previous_target) {
+            targetId = item.previous_target;
+            const existingNew = await client.query("select id from public.inventory_items where id=$1 for update", [targetId]);
+            if (!existingNew.rowCount) throw Object.assign(new Error("Previously created Master List item was not found."), { status: 409 });
+            await client.query(
+              "update public.inventory_items set quantity=coalesce(quantity,0)+$2,cost_price=$3,updated_at=now() where id=$1",
+              [targetId, round3(received), round2(price)]
+            );
+            storedAction = "add_existing";
+          } else {
+            const created = await client.query(
+              "insert into public.inventory_items(name,variant_label,unit,quantity,cost_price) values($1,$2,$3,$4,$5) returning id",
+              [item.item_name_snapshot, item.variant_snapshot || "Standard", item.unit_snapshot, round3(received), round2(price)]
+            );
+            targetId = created.rows[0].id;
+            storedAction = "add_existing";
+          }
           await client.query(
-            "insert into public.inventory_movements(inventory_item_id,movement_type,quantity_delta,unit_snapshot,source_type,source_id,actor_id,reason) values($1,'purchase_received',$2,$3,'staff_purchase',$4,$5,'New Master List item created after confirmed receipt')",
+            "insert into public.inventory_movements(inventory_item_id,movement_type,quantity_delta,unit_snapshot,source_type,source_id,actor_id,reason) values($1,'purchase_received',$2,$3,'staff_purchase',$4,$5,'New Master List item receipt')",
             [targetId, round3(received), item.unit_snapshot, purchase.id, String(req.auth.userId)]
           );
         } else {
