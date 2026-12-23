@@ -21,6 +21,7 @@ jobs:
           node --check staff-purchase-workflow.js
           node --check backend/staff-purchase-router.mjs
           node --check backend/staff-auth-router.mjs
+          node --check backend/server.mjs
 
       - name: Package source, design, and scripts
         shell: bash
