@@ -84,3 +84,5 @@ Do not use Floot. Do not restart from zero. Do not redesign the approved dashboa
 - Read-only Render inspection found no CARENDERIA web service and only one Render Postgres DB, `inet-store-pos-v2-db` (reserved for INET STORE POS). It was not reused and no Render resources have been created.
 - CI syntax validation has passed for the Staff UI, Staff auth router, purchase router, and Express server in run `51349077528`; latest commits are awaiting their own backup run.
 - Deployment remains blocked pending Owner review/approval of the planned free Render service and setting the dedicated CARENDERIA test-branch `DATABASE_URL`. No paid resource was created; no production database or live Pages code was changed.
+
+- Documentation follow-up: corrected backend README router mount paths to match the implemented root-level API routes (`/auth/me`, `/staff/*`, `/admin/*`). The Render blueprint remains planned only; no `approve_blueprint` action has been taken.
