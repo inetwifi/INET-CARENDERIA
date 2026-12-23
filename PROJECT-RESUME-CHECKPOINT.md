@@ -43,3 +43,18 @@ Base branch: care-v22-execution
 
 ## Non-negotiable
 Do not use Floot. Do not restart from zero. Do not redesign the approved dashboard. Do not change live main or live Pages while this feature is incomplete. Do not delete/overwrite existing products, inventory, sales, expenses, customer orders, photos, or transaction history. No paid plan/service without explicit Owner approval.
+
+
+## 2026-12-23 — Staff Purchase Order UI phase (local-first prototype)
+- Added `staff-purchase-workflow.js` as an isolated module loaded by the existing `index.html`; existing dashboard, customer storefront, POS, and legacy stock-request code were not intentionally redesigned.
+- Staff UI: select existing Master List items with read-only price and editable quantity; request a new item using name, quantity, and unit only; merge same existing item/variant and same new item/unit lines; submit to Admin review.
+- Admin UI: review orders; Accept changes status only; Reject requires a reason; accepted orders move to a separate actual-purchase/receipt form.
+- Receipt form records actual received quantity and actual unit purchase price, then explicitly chooses add to existing item, create new item after receipt (new-item requests only), or purchase-record-only. Existing quantity increments; it is not overwritten.
+- Purchase evidence and audit entries are stored under a separate localStorage key. On confirmation, the app's existing local inventory snapshot is updated only for received lines selected for inventory. No expense module posting is implemented yet.
+- Updated `sw.js` cache version and shell list to include the new module. Updated checkpoint workflow to run `node --check staff-purchase-workflow.js` before packaging.
+- IMPORTANT LIMITATION: this is a same-device/local-first UI prototype, not secure multi-device workflow. It does not yet use server-authenticated API routes, IndexedDB outbox, PostgreSQL transactions, branch sync, official Expenses posting, or durable server audit. The existing public Pages build is unchanged because all changes remain on this feature branch.
+
+## Latest feature implementation status
+- Added/updated: `staff-purchase-workflow.js`, `index.html`, `sw.js`, `.github/workflows/feature-checkpoint-backup.yml`.
+- Not run: SQL migration, API integration, two-device sync, browser end-to-end tests, purchase expense integration, or production deployment.
+- Next: verify GitHub Actions syntax-check + backup artifact; then inspect the existing backend router/auth middleware and build secure API/database integration on this feature branch. Do not run migration on production.
