@@ -16,6 +16,9 @@ jobs:
       - name: Checkout committed source
         uses: actions/checkout@v4
 
+      - name: Validate JavaScript syntax
+        run: node --check staff-purchase-workflow.js
+
       - name: Package source, design, and scripts
         shell: bash
         run: |
