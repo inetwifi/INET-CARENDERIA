@@ -60,3 +60,8 @@ Do not use Floot. Do not restart from zero. Do not redesign the approved dashboa
 - Next: verify GitHub Actions syntax-check + backup artifact; then inspect the existing backend router/auth middleware and build secure API/database integration on this feature branch. Do not run migration on production.
 
 - Validation result: GitHub Actions run `51348038828` completed successfully; `node --check staff-purchase-workflow.js` passed, ZIP packaging passed, and artifact `INET-CARENDERIA-STAFF-PURCHASE-CHECKPOINT` was uploaded (not expired at check time).
+
+- Backend API phase: added `backend/staff-purchase-router.mjs` with server middleware-protected Staff/Admin routes, per-staff idempotent submission, status-only acceptance, reason-required rejection, purchase draft, partial receipt, optional inventory receipt actions, movement records, and append-only audit entries. Partial receipts for newly created items reuse the created item instead of creating duplicates.
+- Updated `backend/README.md` with mount contract and deployment limitations. CI now checks syntax for the new Staff UI module, Staff auth router, and purchase API router.
+- Validation result: GitHub Actions run `51348385364` completed successfully; all three `node --check` steps, ZIP packaging, and artifact upload passed. This validates JavaScript syntax only, not SQL runtime behavior or API integration.
+- Remaining blockers: no confirmed CARENDERIA Node server entry point, no trusted Admin middleware implementation in this repository, no confirmed Render app host, and no disposable Neon test branch yet. Router is not mounted or live. Do not run the migration on production.
