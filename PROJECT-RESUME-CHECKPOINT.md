@@ -65,3 +65,12 @@ Do not use Floot. Do not restart from zero. Do not redesign the approved dashboa
 - Updated `backend/README.md` with mount contract and deployment limitations. CI now checks syntax for the new Staff UI module, Staff auth router, and purchase API router.
 - Validation result: GitHub Actions run `51348385364` completed successfully; all three `node --check` steps, ZIP packaging, and artifact upload passed. This validates JavaScript syntax only, not SQL runtime behavior or API integration.
 - Remaining blockers: no confirmed CARENDERIA Node server entry point, no trusted Admin middleware implementation in this repository, no confirmed Render app host, and no disposable Neon test branch yet. Router is not mounted or live. Do not run the migration on production.
+
+
+## Neon test-branch migration validation — 2026-12-23
+- Inspected Neon project `inetwifi` and confirmed existing branch `inet-carenderia-auth-test` (`br-soft-river-binz8emm`) is separate from `production` (`br-patient-wind-biqofi6h`).
+- Confirmed the test branch already had `public.staff_accounts` and `public.inventory_items`; inspected both schemas before applying the new additive purchase workflow schema.
+- Applied the purchase workflow DDL only to `inet-carenderia-auth-test`: added `inventory_items.variant_label`; created `staff_purchase_orders`, `staff_purchase_order_items`, `staff_purchases`, `staff_purchase_items`, `inventory_movements`, and `purchase_workflow_audit`; created supporting indexes.
+- Verified all six tables and required columns/indexes exist on the test branch. Executed the five principal SELECT/join/aggregate query shapes used by the API against the test branch; all parsed/executed successfully.
+- Verified production branch remains unchanged: no `staff_purchase_orders` table and no `inventory_items.variant_label` column on production.
+- No production migration, production row update, Render deployment, or expense posting was performed. Full API transaction tests with test identities and actual receipt events remain outstanding.
