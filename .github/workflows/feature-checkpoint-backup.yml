@@ -1,0 +1,40 @@
+name: INET CARENDERIA Feature Branch Checkpoint Backup
+
+on:
+  push:
+    branches:
+      - feature/staff-purchase-order-workflow
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checkpoint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout committed source
+        uses: actions/checkout@v4
+
+      - name: Package source, design, and scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          zip -r dist/INET-CARENDERIA-STAFF-PURCHASE-CHECKPOINT.zip . \
+            -x '.git/*' '*/.git/*' \
+               'node_modules/*' '*/node_modules/*' \
+               '.env' '.env.*' '*/.env' '*/.env.*' \
+               '*.pem' '*.key' '*.p12' '*.pfx' \
+               '*.dump' '*.sql.gz' '*.sqlite' '*.db' \
+               'dist/*' '.DS_Store' '*/.DS_Store' \
+               '*/cache/*' '*/.cache/*'
+          unzip -l dist/INET-CARENDERIA-STAFF-PURCHASE-CHECKPOINT.zip
+
+      - name: Upload checkpoint artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: INET-CARENDERIA-STAFF-PURCHASE-CHECKPOINT
+          path: dist/INET-CARENDERIA-STAFF-PURCHASE-CHECKPOINT.zip
+          if-no-files-found: error
+          retention-days: 90
