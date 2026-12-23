@@ -94,8 +94,8 @@ app.get("/auth/me", async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-app.use("/api", createStaffAuthRouter({ pool, requireAdmin }));
-app.use("/api", createStaffPurchaseRouter({ pool, requireAdmin }));
+app.use(createStaffAuthRouter({ pool, requireAdmin }));
+app.use(createStaffPurchaseRouter({ pool, requireAdmin }));
 
 app.use((_req, res) => res.status(404).json({ error: "Not found." }));
 app.use((error, _req, res, _next) => {
