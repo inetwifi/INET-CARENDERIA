@@ -40,7 +40,7 @@ The additive router is in `backend/staff-purchase-router.mjs` and exports `creat
 
 ```js
 import { createStaffPurchaseRouter } from "./staff-purchase-router.mjs";
-app.use("/api", createStaffPurchaseRouter({ pool, requireAdmin }));
+app.use(createStaffPurchaseRouter({ pool, requireAdmin }));
 ```
 
 The router imports the existing `requireStaffSession(pool)` middleware. Staff routes derive identity from the authenticated Staff token; Admin routes use the injected server-side `requireAdmin`. No browser role value is accepted as authorization.
