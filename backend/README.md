@@ -16,7 +16,7 @@ This is a backend module, not a production deployment.
 ## Required integration
 1. Review and test the SQL migration on a separate Neon test branch first. Do not apply blindly to production.
 2. Install dependencies from this folder's package.json.
-3. Mount createStaffAuthRouter({ pool, requireAdmin }) under /api. requireAdmin MUST validate a trusted server-side Owner/Admin session and set req.auth.userId. Never trust a browser role selector.
+3. Use `backend/server.mjs` as the Express entry point. It mounts the routers at the root paths used by the frontend and supplies trusted Owner/Admin middleware. Never trust a browser role selector.
 4. Protect Staff-only business API routes with requireStaffSession(pool).
 5. Serve the app/API over HTTPS from a real server. GitHub Pages is static hosting and cannot run this Node API. Neon is the database, not a Node server runtime.
 6. Do not expose privileged Neon credentials in browser JavaScript.
