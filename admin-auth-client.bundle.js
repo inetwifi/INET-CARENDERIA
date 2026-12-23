@@ -27956,7 +27956,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 
   // admin-auth-client.js
   var AUTH_BASE_URL = "https://ep-curly-waterfall-bixsbk7x.neonauth.c-5.ap-southeast-1.aws.neon.tech/neondb/auth";
-  var API_BASE_URL = "https://br-soft-river-binz8emm-api.compute.c-5.ap-southeast-1.aws.neon.tech";
+  var API_BASE_URL = () => String(window.INET_API_BASE_URL || "https://br-soft-river-binz8emm-api.compute.c-5.ap-southeast-1.aws.neon.tech").replace(/\/$/, "");
   var authClient = createAuthClient2(AUTH_BASE_URL);
   var adminIdentity = null;
   var busy = false;
@@ -27996,7 +27996,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     const session = sessionResult.data?.session;
     const token = session?.token;
     if (!token) throw new Error("No active verified session. Please sign in again.");
-    const response = await fetch(API_BASE_URL + "/auth/me", {
+    const response = await fetch(API_BASE_URL() + "/auth/me", {
       headers: { Authorization: "Bearer " + token },
       credentials: "omit"
     });
@@ -28006,6 +28006,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       throw new Error("This account is not authorized for the Admin portal.");
     }
     adminIdentity = { ...data.user, token };
+    window.INET_ADMIN_SESSION_TOKEN = token;
     return adminIdentity;
   }
   async function api(path, method = "GET", body) {
@@ -28016,13 +28017,14 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       headers["Content-Type"] = "application/json";
       options.body = JSON.stringify(body);
     }
-    const response = await fetch(API_BASE_URL + path, options);
+    const response = await fetch(API_BASE_URL() + path, options);
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || "The request failed.");
     return data;
   }
   function setAdminPortal(user) {
     adminIdentity = user;
+    window.INET_ADMIN_SESSION_TOKEN = user?.token || "";
     const role2 = el("role");
     if (![...role2.options].some((o) => o.value === "Admin")) role2.add(new Option("Admin", "Admin"));
     role2.value = "Admin";
