@@ -33,3 +33,18 @@ This is a backend module, not a production deployment.
 - POST /staff/logout with Bearer session token.
 
 JSON body parsing must be enabled before mounting this router. Use a generic error handler that does not expose SQL details.
+
+
+## Staff Shopping Order / Purchase API (feature branch)
+The additive router is in `backend/staff-purchase-router.mjs` and exports `createStaffPurchaseRouter({ pool, requireAdmin })`. Mount it only in the CARENDERIA server after JSON parsing, HTTPS/origin controls, and the trusted Owner/Admin middleware are configured:
+
+```js
+import { createStaffPurchaseRouter } from "./staff-purchase-router.mjs";
+app.use("/api", createStaffPurchaseRouter({ pool, requireAdmin }));
+```
+
+The router imports the existing `requireStaffSession(pool)` middleware. Staff routes derive identity from the authenticated Staff token; Admin routes use the injected server-side `requireAdmin`. No browser role value is accepted as authorization.
+
+Routes added: GET `/staff/master-items`; POST/GET `/staff/purchase-orders`; GET `/admin/purchase-orders` and `/admin/purchase-orders/:orderId`; POST accept/reject; POST purchase draft; POST `/admin/purchases/:purchaseId/receive`; GET purchase audit. Submission uses a per-staff idempotency key. Acceptance only changes order status. Receipt uses one PostgreSQL transaction with row locks for purchase rows, inventory increments, movement rows, and audit entries. Existing inventory quantity is incremented, not overwritten. New inventory items are inserted only after positive actual receipt and explicit Admin selection. Purchase-only records do not touch inventory.
+
+**Not deployed:** this repository currently has no identified CARENDERIA Node server entry point or confirmed Render service. Do not assume these routes are active. The migration must first be applied and tested on a disposable Neon test branch. The receipt router deliberately does not post to an official Expenses table because the current shared schema does not define one. A trusted Admin middleware implementation and server mount are still required.
