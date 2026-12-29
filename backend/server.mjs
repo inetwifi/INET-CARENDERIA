@@ -29,7 +29,7 @@ app.use((req, res, next) => {
   if (req.method === "OPTIONS") return res.status(204).end();
   next();
 });
-app.use("/api", rateLimit({ windowMs: 15 * 60 * 1000, limit: 300, standardHeaders: "draft-7", legacyHeaders: false }));
+app.use("/", rateLimit({ windowMs: 15 * 60 * 1000, limit: 300, standardHeaders: "draft-7", legacyHeaders: false }));
 
 const databaseUrl = process.env.DATABASE_URL;
 const authBaseUrl = process.env.NEON_AUTH_BASE_URL;
@@ -95,15 +95,15 @@ app.get("/health", async (_req, res) => {
     authentication: authBaseUrl && jwksUrl ? "configured" : "not_configured"
   });
 });
-app.get("/api/auth/me", authenticate, (req, res) => {
+app.get("/auth/me", authenticate, (req, res) => {
   res.json({ authenticated: true, user: { id: req.auth.userId, email: req.auth.email, name: req.auth.displayName, role: req.auth.role } });
 });
-app.use("/api", (req, res, next) => {
+app.use("/", (req, res, next) => {
   if (!pool) return res.status(503).json({ error: "Database connection is not configured." });
   next();
 });
-app.use("/api", createStaffAuthRouter({ pool, requireAdmin }));
-app.get("/api/owner/check", requireOwner, (_req, res) => res.json({ ok: true, role: "owner" }));
+app.use("/", createStaffAuthRouter({ pool, requireAdmin }));
+app.get("/owner/check", requireOwner, (_req, res) => res.json({ ok: true, role: "owner" }));
 
 app.use((err, _req, res, _next) => {
   // SQL details and secrets must never be returned to clients.
