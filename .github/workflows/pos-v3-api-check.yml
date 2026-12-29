@@ -32,6 +32,7 @@ jobs:
         run: |
           node --check backend/server.mjs
           node --check backend/staff-auth-router.mjs
+          node --check backend/business-router.mjs
       - name: Confirm required API safeguards exist
         run: |
           grep -q 'jwtVerify' backend/server.mjs
