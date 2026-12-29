@@ -619,6 +619,30 @@ body.customer-mode #store .welcome{margin-top:0!important}
 
 #store{background:#fff;min-height:100vh;color:#17251c}.shopbar{height:60px;background:#123f91;color:white;display:flex;align-items:center;justify-content:space-around;gap:6px;padding:0 8px;margin:-8px -8px 0;position:sticky;top:0;z-index:30}.shop-icon{background:transparent;color:white;font-size:25px;padding:5px;position:relative}.shop-brand{display:flex;align-items:center;gap:5px;flex:1;font-size:23px}.shop-brand b{font-size:17px;letter-spacing:1px}.shop-brand small{display:block;font-size:9px;letter-spacing:2px}.cart-head i,#shopCartCount{font-style:normal}.shop-search{display:flex;gap:7px;padding:9px;background:#f4f6fb}.shop-search input{flex:1}.shop-categories{display:flex;overflow-x:auto;white-space:nowrap;border-bottom:1px solid #e5e9ef}.shop-categories button{background:white;color:#25324a;border-radius:0;padding:12px;font-size:12px}.shop-categories button.selected{color:#123f91;border-bottom:3px solid #123f91}.shop-hero{margin:12px 0;background:linear-gradient(115deg,#102f72,#245bc0);color:white;border-radius:14px;padding:17px;display:flex;align-items:center;justify-content:space-between;min-height:145px}.shop-hero small{font-size:9px;letter-spacing:2px;color:#b9e8ff}.shop-hero h1{font-size:21px;line-height:1.15;margin:7px 0}.shop-hero p{font-size:11px}.shop-hero button{background:white;color:#123f91;padding:8px 12px;font-size:11px}.shop-hero span{font-size:60px}.shop-section-head{display:flex;justify-content:space-between;align-items:center;margin:16px 2px 9px}.shop-section-head h2{font-size:19px;color:#17243a}.shop-products{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}.shop-products .product{border:1px solid #e6eaf0;border-radius:12px;padding:8px;text-align:left;display:flex;flex-direction:column;box-shadow:0 2px 8px #15284a0b}.shop-products .product .pic{height:105px!important;min-height:105px!important;max-height:105px!important;background:#f4f6f9;border-radius:9px;font-size:52px;overflow:hidden}.shop-products .product .pic img{width:100%;height:100%;object-fit:cover}.shop-products .product b{font-size:13px;min-height:32px;margin:8px 1px 3px}.shop-products .product strong{color:#123f91;font-size:15px}.shop-products .product button{margin-top:auto;padding:9px 7px;border-radius:7px;font-size:10px;background:#123f91}.shop-checkout{margin-top:20px;background:#f7f9fc;border:1px solid #e5eaf2;border-radius:14px;padding:12px}.shop-checkout .totalbar{margin:12px 0;background:#eaf0fb;padding:13px;border-radius:9px;font-weight:800;color:#123f91}@media(min-width:650px){.shop-products{grid-template-columns:repeat(3,minmax(0,1fr))!important}}</style><!-- Owner password reset UI update: 2026-12-22 -->
 <!-- Pages deployment retry for Owner reset UI -->
+<style id="inet-login-design">
+.inet-login-gate{position:fixed!important;inset:0!important;z-index:100100!important;display:flex!important;align-items:center!important;justify-content:center!important;overflow-y:auto!important;padding:14px!important;background:radial-gradient(circle at 50% 15%,#08783a,#034522 72%,#022d17)!important}
+.inet-login-gate[hidden]{display:none!important}
+.inet-login-phone{width:min(100%,440px);min-height:min(820px,calc(100dvh - 28px));border:5px solid #101510;border-radius:34px;background:linear-gradient(160deg,#087638,#034421 72%);box-shadow:0 0 0 2px #b9c3b9,0 16px 42px #0008;padding:24px 18px 12px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+.inet-login-brand{text-align:center;color:white;padding:14px 4px 18px}
+.inet-login-mark{width:86px;height:86px;margin:0 auto 12px;border:5px solid #fff;border-radius:50%;display:grid;place-items:center;font-size:48px;line-height:1}
+.inet-login-brand h1{font-size:clamp(22px,6vw,29px);letter-spacing:.3px;line-height:1.1;margin:0;font-weight:900}
+.inet-login-brand p{font-size:15px;margin:8px 0 0;color:#e6f5e9}
+.inet-login-card{background:#fffdf5;border:1px solid #dce4d9;border-radius:25px;padding:15px 14px 14px;box-shadow:0 8px 22px #001b0d55;color:#15251a}
+.inet-login-tabs{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:14px}
+.inet-login-tab{min-height:66px;border-radius:15px;background:#fffdf5;color:#10251a;border:2px solid #d8ded7;font-size:16px;font-weight:850}
+.inet-login-tab.selected{background:linear-gradient(135deg,#079638,#006126);color:#fff;border-color:#078132;box-shadow:inset 0 -3px 0 #00491f}
+.inet-login-message{font-size:12px;color:#5d6b60;margin:0 2px 10px;min-height:16px}
+.inet-login-label{display:block;font-size:14px;font-weight:750;color:#17291d;margin:9px 2px 5px}
+.inet-login-input{width:100%!important;height:58px!important;border:2px solid #d5ddd5!important;border-radius:13px!important;background:#fff!important;color:#17251c!important;padding:12px 14px!important;font-size:17px!important}
+.inet-password-wrap{position:relative}.inet-password-wrap .inet-login-input{padding-right:58px!important}
+.inet-eye{position:absolute;right:7px;top:6px;height:46px;width:46px;padding:0;background:transparent;color:#064b2b;font-size:25px;border-radius:10px}
+.inet-login-submit{width:100%;min-height:62px;margin-top:17px;border-radius:14px;background:linear-gradient(180deg,#079536,#005b25);color:white;font-size:25px;font-weight:900;letter-spacing:.5px;box-shadow:0 3px 0 #03451f}
+.inet-forgot{display:block;background:transparent;color:#14271b;margin:9px auto 0;padding:9px 12px;font-size:16px;font-weight:800}
+.inet-login-security{display:block;text-align:center;color:#68766d;font-size:10px;margin-top:8px}
+.inet-reset-panel{margin-top:12px;padding-top:12px;border-top:1px solid #dfe8e1}
+.inet-login-food{height:92px;margin:10px auto 0;width:min(90%,310px);border-radius:50% 50% 18px 18px;background:radial-gradient(ellipse at center,#fff 0 53%,#d7d8c9 54% 60%,transparent 61%);display:flex;align-items:center;justify-content:center;gap:9px;font-size:38px;filter:drop-shadow(0 5px 3px #001b0d66)}
+@media(max-height:700px){.inet-login-phone{min-height:0;padding:14px 14px 8px}.inet-login-brand{padding:4px 4px 10px}.inet-login-mark{width:58px;height:58px;font-size:34px;margin-bottom:7px}.inet-login-brand h1{font-size:22px}.inet-login-brand p{margin-top:4px}.inet-login-tab{min-height:50px}.inet-login-input{height:48px!important}.inet-login-submit{min-height:52px;margin-top:12px}.inet-login-food{height:58px;font-size:27px}}
+</style>
 </head>
 <body>
 <header><button id="menuToggle" type="button" aria-label="Open menu" onclick="toggleSideMenu()">☰</button><div class="brand"><div class="logo">🏪</div><div><b>INET CARENDERIA</b><small>Karinderya Management</small></div></div><div class="headright"><span>🔔</span><input id="staffIdentity" class="field staff-only" style="display:none;width:92px" placeholder="Staff name"><button id="dutyToggle" class="staff-only" style="display:none;padding:7px 8px;font-size:10px" onclick="toggleDuty()">Start Duty</button><button id="openAdminLogin" class="light" type="button" onclick="inetOpenAdminLogin()">Admin Login</button><button id="openStaffLogin" class="light" type="button" onclick="inetOpenStaffLogin()">Staff Login</button><select id="role" class="field" aria-label="Portal"><option>Customer</option></select></div></header>
@@ -659,14 +683,29 @@ body.customer-mode #store .welcome{margin-top:0!important}
   <small style="display:block;margin-top:12px;color:#68766d">Ang setup/reset code ay ibinibigay lamang ng Admin/Owner at isang beses lang magagamit.</small>
  </div>
 </section>
-<section id="adminAuthModal" hidden style="position:fixed;inset:0;z-index:1001;background:#10251bcc;padding:18px;display:none;align-items:center;justify-content:center">
- <div style="width:min(100%,390px);background:#fff;border-radius:18px;padding:18px;color:#17251c;box-shadow:0 16px 50px #0005">
-  <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;color:#07512e">Admin / Owner Login</h2><button class="light" type="button" onclick="inetCloseAdminLogin()">Close</button></div>
-  <p id="adminAuthMessage" class="muted">Sign in gamit ang verified Admin/Owner email account.</p>
-  <label>Email address</label><input id="adminLoginEmail" class="field" type="email" autocomplete="username" style="width:100%;margin:5px 0 10px">
-  <label>Password</label><input id="adminLoginPassword" class="field" type="password" autocomplete="current-password" style="width:100%;margin:5px 0 12px">
-  <button id="adminLoginButton" type="button" style="width:100%" onclick="inetAdminSignIn()">Sign in securely</button>
-  <button type="button" class="light" style="width:100%;margin-top:10px" onclick="inetRequestOwnerPasswordReset()">Forgot Password?</button><div id="ownerPasswordResetPanel" hidden style="margin-top:14px;padding-top:14px;border-top:1px solid #dfe8e1"><h3 style="margin:0 0 8px">Reset Owner Password</h3><p class="muted">Magpapadala kami ng 6-digit reset code sa verified Owner email.</p><label>Owner email</label><input id="ownerResetEmail" class="field" type="email" value="inetwifisantillan@gmail.com" readonly style="width:100%;margin:5px 0 10px"><button type="button" id="ownerResetSendButton" style="width:100%" onclick="inetRequestOwnerPasswordReset()">Send reset code</button><div id="ownerResetOtpPanel" hidden style="margin-top:12px"><label>6-digit reset code</label><input id="ownerResetOtp" class="field" inputmode="numeric" maxlength="6" autocomplete="one-time-code" style="width:100%;margin:5px 0 10px"><label>New password (minimum 10 characters)</label><input id="ownerResetPassword" class="field" type="password" autocomplete="new-password" style="width:100%;margin:5px 0 10px"><label>Confirm new password</label><input id="ownerResetPasswordConfirm" class="field" type="password" autocomplete="new-password" style="width:100%;margin:5px 0 10px"><button type="button" id="ownerResetConfirmButton" style="width:100%" onclick="inetCompleteOwnerPasswordReset()">Save new password</button></div></div><small style="display:block;margin-top:12px;color:#68766d">Admin access is verified by the server. Staff and Customer accounts cannot open Admin pages.</small>
+<section id="adminAuthModal" hidden class="inet-login-gate">
+ <div class="inet-login-phone">
+  <div class="inet-login-brand">
+   <div class="inet-login-mark">🍴</div>
+   <h1>INET CARENDERIA POS</h1>
+   <p>Carinderia Management System</p>
+  </div>
+  <div class="inet-login-card">
+   <div class="inet-login-tabs">
+    <button id="ownerLoginTab" class="inet-login-tab selected" type="button" onclick="inetChooseLogin('owner')">👑 Owner/Admin</button>
+    <button id="staffLoginTab" class="inet-login-tab" type="button" onclick="inetChooseLogin('staff')">👥 Staff</button>
+   </div>
+   <p id="adminAuthMessage" class="inet-login-message">Sign in gamit ang registered Owner/Admin email at password.</p>
+   <label class="inet-login-label" for="adminLoginEmail">Username</label>
+   <input id="adminLoginEmail" class="field inet-login-input" type="text" inputmode="email" autocomplete="username" placeholder="Registered Owner email">
+   <label class="inet-login-label" for="adminLoginPassword">Password</label>
+   <div class="inet-password-wrap"><input id="adminLoginPassword" class="field inet-login-input" type="password" autocomplete="current-password" placeholder="Enter password"><button class="inet-eye" type="button" aria-label="Show password" onclick="inetTogglePassword('adminLoginPassword',this)">◉</button></div>
+   <button id="adminLoginButton" class="inet-login-submit" type="button" onclick="inetAdminSignIn()">LOGIN</button>
+   <button type="button" class="inet-forgot" onclick="inetRequestOwnerPasswordReset()">Forgot Password?</button>
+   <div id="ownerPasswordResetPanel" hidden class="inet-reset-panel"><h3>Reset Owner Password</h3><p class="muted">Magpapadala kami ng 6-digit reset code sa verified Owner email.</p><label>Owner email</label><input id="ownerResetEmail" class="field" type="email" value="inetwifisantillan@gmail.com" readonly style="width:100%;margin:5px 0 10px"><button type="button" id="ownerResetSendButton" style="width:100%" onclick="inetRequestOwnerPasswordReset()">Send reset code</button><div id="ownerResetOtpPanel" hidden style="margin-top:12px"><label>6-digit reset code</label><input id="ownerResetOtp" class="field" inputmode="numeric" maxlength="6" autocomplete="one-time-code" style="width:100%;margin:5px 0 10px"><label>New password (minimum 10 characters)</label><input id="ownerResetPassword" class="field" type="password" autocomplete="new-password" style="width:100%;margin:5px 0 10px"><label>Confirm new password</label><input id="ownerResetPasswordConfirm" class="field" type="password" autocomplete="new-password" style="width:100%;margin:5px 0 10px"><button type="button" id="ownerResetConfirmButton" style="width:100%" onclick="inetCompleteOwnerPasswordReset()">Save new password</button></div></div>
+   <small class="inet-login-security">Secure access • Owner/Admin account verification</small>
+  </div>
+  <div class="inet-login-food" aria-hidden="true"><span>🍗</span><span>🍛</span><span>🥘</span><span>🍤</span></div>
  </div>
 </section>
 
@@ -1200,4 +1239,19 @@ function renderAll(){renderDash();renderStocks();renderOrders();renderCustomerOr
 /* Installable offline shell. The first successful visit caches the app shell. */
 if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('Offline shell registration failed',e)));}
 
-</script><script>window.INET_API_BASE_URL="https://inet-carenderia-api-nd2o.onrender.com";</script><script src="./staff-auth-client.js?v=13"></script><script src="./admin-auth-client.bundle.js?v=13"></script><script>/* DETERMINISTIC PORTAL ROUTER: never swap Admin and Staff login dialogs. URLs do not grant a role. */(()=>{const q=new URLSearchParams(location.search);const isAdmin=q.get("admin")==="1";const isStaff=!isAdmin&&q.get("staff")==="1";const admin=document.getElementById("adminAuthModal");const staff=document.getElementById("staffAuthModal");const role=document.getElementById("role");if(role){role.value="Customer";role.disabled=false;applyRoleView();}if(!isAdmin&&!isStaff){if(role){role.value="Customer";applyRoleView();}return;}document.documentElement.classList.remove("portal-admin-entry","portal-staff-entry");document.documentElement.classList.add("portal-auth-gate",isAdmin?"portal-admin-entry":"portal-staff-entry");if(staff){staff.hidden=true;staff.style.display="none";}if(admin){admin.hidden=true;admin.style.display="none";}const target=isAdmin?admin:staff;const open=isAdmin?window.inetOpenAdminLogin:window.inetOpenStaffLogin;if(target){target.hidden=false;target.style.display="flex";}if(typeof open==="function")open();})();</script></body></html>
+</script><script>window.INET_API_BASE_URL="https://inet-carenderia-api-nd2o.onrender.com";</script><script src="./staff-auth-client.js?v=13"></script><script src="./admin-auth-client.bundle.js?v=13"></script><script>/* DETERMINISTIC PORTAL ROUTER: never swap Admin and Staff login dialogs. URLs do not grant a role. */(()=>{const q=new URLSearchParams(location.search);const isAdmin=q.get("admin")==="1";const isStaff=!isAdmin&&q.get("staff")==="1";const admin=document.getElementById("adminAuthModal");const staff=document.getElementById("staffAuthModal");const role=document.getElementById("role");if(role){role.value="Customer";role.disabled=false;applyRoleView();}if(!isAdmin&&!isStaff){if(role){role.value="Customer";applyRoleView();}return;}document.documentElement.classList.remove("portal-admin-entry","portal-staff-entry");document.documentElement.classList.add("portal-auth-gate",isAdmin?"portal-admin-entry":"portal-staff-entry");if(staff){staff.hidden=true;staff.style.display="none";}if(admin){admin.hidden=true;admin.style.display="none";}const target=isAdmin?admin:staff;const open=isAdmin?window.inetOpenAdminLogin:window.inetOpenStaffLogin;if(target){target.hidden=false;target.style.display="flex";}if(typeof open==="function")open();})();</script><script>
+window.inetChooseLogin=function(which){
+ const owner=document.getElementById("ownerLoginTab"),staff=document.getElementById("staffLoginTab");
+ if(which==="staff"){
+  if(owner)owner.classList.remove("selected");if(staff)staff.classList.add("selected");
+  const a=document.getElementById("adminAuthModal");if(a){a.hidden=true;a.style.display="none";}
+  if(typeof window.inetOpenStaffLogin==="function")window.inetOpenStaffLogin();
+ }else{
+  if(staff)staff.classList.remove("selected");if(owner)owner.classList.add("selected");
+  const sm=document.getElementById("staffAuthModal");if(sm){sm.hidden=true;sm.style.display="none";}
+  const a=document.getElementById("adminAuthModal");if(a){a.hidden=false;a.style.display="flex";}
+ }
+};
+window.inetTogglePassword=function(id,button){const input=document.getElementById(id);if(!input)return;input.type=input.type==="password"?"text":"password";button.textContent=input.type==="password"?"◉":"◎";button.setAttribute("aria-label",input.type==="password"?"Show password":"Hide password");};
+</script>
+</body></html>
