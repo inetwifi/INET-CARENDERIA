@@ -3,6 +3,11 @@
 -- Never run against production until backup + restore verification is complete.
 begin;
 
+-- Staff accounts are separate from Owner/Admin identity; POS records the actual Staff cashier.
+alter table public.sales alter column cashier_id drop not null;
+alter table public.sales add column if not exists cashier_staff_id uuid references public.staff_accounts(id);
+alter table public.sales add constraint sales_cashier_exactly_one check ((cashier_id is not null)::int + (cashier_staff_id is not null)::int = 1);
+
 -- Identity mapping is separate from operational/business data.
 alter table public.app_users add column if not exists auth_subject text;
 alter table public.app_users add column if not exists username_normalized text;
