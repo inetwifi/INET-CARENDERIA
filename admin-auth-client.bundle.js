@@ -28022,14 +28022,15 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return data;
   }
   function setAdminPortal(user) {
-    if (new URLSearchParams(window.location.search).get("customer") === "1") {
-      adminIdentity = null;
-      const customerRole = el("role");
-      if (customerRole) { customerRole.value = "Customer"; customerRole.disabled = true; customerRole.dispatchEvent(new Event("change")); }
-      const customerModal = el("adminAuthModal");
-      if (customerModal) { customerModal.hidden = true; customerModal.style.display = "none"; }
-      return;
+    // A verified Owner/Admin may sign in from the customer storefront's account icon.
+    // Remove the public customer route before applying the verified Admin role.
+    const currentUrl = new URL(window.location.href);
+    if (currentUrl.searchParams.get("customer") === "1") {
+      currentUrl.searchParams.delete("customer");
+      currentUrl.searchParams.set("admin", "1");
+      window.history.replaceState(window.history.state, "", currentUrl.pathname + currentUrl.search + currentUrl.hash);
     }
+    document.body.classList.remove("customer-mode");
     adminIdentity = user;
     document.documentElement.classList.remove("portal-auth-gate", "portal-admin-entry");
     const role2 = el("role");
