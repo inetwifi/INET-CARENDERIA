@@ -39,6 +39,43 @@ export function createStaffAuthRouter({ pool, requireAdmin, sessionHours = 12 })
     return raw;
   }
 
+  // Admin account list used by the Owner/Admin management panel.
+  r.get("/admin/staff", requireAdmin, async (_req, res, next) => {
+    try {
+      const q = await pool.query(
+        "select id,registered_name,username_normalized,setup_status,active,created_at,last_login_at from staff_accounts order by registered_name asc"
+      );
+      res.json({ staff: q.rows });
+    } catch (e) { next(e); }
+  });
+
+  // Only the Owner may rename a Staff login. This changes auth metadata only.
+  r.patch("/admin/staff/:staffId/username", requireAdmin, async (req, res, next) => {
+    const username = norm(req.body?.username);
+    if (req.auth.role !== "owner") return res.status(403).json({ error: "Only the Owner may change Staff usernames." });
+    if (username.length < 2 || username.length > 80) return res.status(400).json({ error: "Username must be 2–80 characters." });
+    const db = await pool.connect();
+    try {
+      await db.query("begin");
+      const before = await db.query("select id,username_normalized from staff_accounts where id=$1 for update", [req.params.staffId]);
+      if (!before.rowCount) { await db.query("rollback"); return res.status(404).json({ error: "Staff account not found." }); }
+      const updated = await db.query(
+        "update staff_accounts set username_normalized=$2,updated_at=now() where id=$1 returning id,registered_name,username_normalized,setup_status,active",
+        [req.params.staffId, username]
+      );
+      await db.query(
+        "insert into staff_security_events(staff_id,actor_admin_id,event_type,details) values($1,$2,'staff_username_changed',$3::jsonb)",
+        [req.params.staffId, req.auth.userId, JSON.stringify({ previousUsername: before.rows[0].username_normalized, newUsername: username })]
+      );
+      await db.query("commit");
+      res.json({ staff: updated.rows[0] });
+    } catch (e) {
+      await db.query("rollback");
+      if (e.code === "23505") return res.status(409).json({ error: "That username is already in use." });
+      next(e);
+    } finally { db.release(); }
+  });
+
   // Admin registers the exact display name. The one-time setup code prevents name-only account claiming.
   r.post("/admin/staff", requireAdmin, async (req, res, next) => {
     const name = String(req.body?.registeredName || "").trim().replace(/\s+/g, " ");
