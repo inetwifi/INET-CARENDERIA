@@ -12,7 +12,7 @@ alter table public.sales add column if not exists idempotency_key text;
 create unique index if not exists sales_idempotency_key_uq on public.sales(idempotency_key) where idempotency_key is not null;
 
 -- Constraint creation is guarded so a reviewed migration can be safely retried.
-do $
+do $posv3$
 begin
   if not exists (select 1 from pg_constraint where conname='stock_request_staff_exactly_one' and conrelid='public.stock_requests'::regclass) then
     alter table public.stock_requests add constraint stock_request_staff_exactly_one
@@ -22,20 +22,20 @@ begin
     alter table public.sales add constraint sales_cashier_exactly_one
       check ((cashier_id is not null)::int + (cashier_staff_id is not null)::int = 1);
   end if;
-end $;
+end $posv3$;
 
 -- Identity mapping is separate from operational/business data.
 alter table public.app_users add column if not exists auth_subject text;
 alter table public.app_users add column if not exists username_normalized text;
 alter table public.app_users add column if not exists phone_verified_at timestamptz;
 alter table public.app_users drop constraint if exists app_users_role_check;
-do $
+do $posv3$
 begin
   if not exists (select 1 from pg_constraint where conname='app_users_role_check' and conrelid='public.app_users'::regclass) then
     alter table public.app_users add constraint app_users_role_check
       check (role in ('owner','admin','staff'));
   end if;
-end $;
+end $posv3$;
 create unique index if not exists app_users_auth_subject_uq
   on public.app_users(auth_subject) where auth_subject is not null;
 create unique index if not exists app_users_username_uq
