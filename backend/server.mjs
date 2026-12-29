@@ -4,6 +4,7 @@ import rateLimit from "express-rate-limit";
 import pg from "pg";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { createStaffAuthRouter } from "./staff-auth-router.mjs";
+import { createBusinessRouter } from "./business-router.mjs";
 
 const { Pool } = pg;
 const app = express();
@@ -103,6 +104,7 @@ app.use("/", (req, res, next) => {
   next();
 });
 app.use("/", createStaffAuthRouter({ pool, requireAdmin }));
+app.use("/", createBusinessRouter({ pool, authenticate, requireAdmin, requireOwner }));
 app.get("/owner/check", requireOwner, (_req, res) => res.json({ ok: true, role: "owner" }));
 
 app.use((err, _req, res, _next) => {
