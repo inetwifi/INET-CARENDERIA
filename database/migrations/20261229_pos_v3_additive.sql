@@ -6,6 +6,8 @@ begin;
 -- Staff accounts are separate from Owner/Admin identity; POS records the actual Staff cashier.
 alter table public.sales alter column cashier_id drop not null;
 alter table public.sales add column if not exists cashier_staff_id uuid references public.staff_accounts(id);
+alter table public.sales add column if not exists idempotency_key text;
+create unique index if not exists sales_idempotency_key_uq on public.sales(idempotency_key) where idempotency_key is not null;
 alter table public.sales add constraint sales_cashier_exactly_one check ((cashier_id is not null)::int + (cashier_staff_id is not null)::int = 1);
 
 -- Identity mapping is separate from operational/business data.
