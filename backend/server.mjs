@@ -61,8 +61,8 @@ async function authenticate(req, res, next) {
       `select a.id::text,a.email,a.display_name,a.role,a.active,
               u."emailVerified" as email_verified
          from public.app_users a
-         join neon_auth."user" u on u.id=a.id
-        where a.id=$1::uuid
+         join neon_auth."user" u on u.id=a.auth_subject
+        where a.auth_subject=$1
         limit 1`,
       [payload.sub]
     );
