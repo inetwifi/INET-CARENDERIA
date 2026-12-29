@@ -175,8 +175,9 @@ export function createBusinessRouter({ pool, authenticate, requireAdmin, require
 
   r.get("/admin/reports/daily", requireAdmin, async(req,res,next)=>{
     const date=/^\d{4}-\d{2}-\d{2}$/.test(clean(req.query.date))?clean(req.query.date):new Date().toISOString().slice(0,10);
-    try{const q=await pool.query(`select count(*)::int transactions,coalesce(sum(total),0)::numeric(14,2) gross_sales,
-      coalesce(sum(case when status='voided' then total else 0 end),0)::numeric(14,2) voided_sales
+    try{const q=await pool.query(`select count(*)::int transactions,
+      coalesce(sum(total) filter (where status='confirmed'),0)::numeric(14,2) gross_sales,
+      coalesce(sum(total) filter (where status='voided'),0)::numeric(14,2) voided_sales
       from sales where created_at >= $1::date and created_at < $1::date + interval '1 day'`,[date]);res.json({date,...q.rows[0]});}catch(e){next(e);}
   });
 
