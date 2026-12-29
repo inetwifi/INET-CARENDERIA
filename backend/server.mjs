@@ -73,14 +73,14 @@ async function authenticate(req, res, next) {
     return res.status(401).json({ error: "Session could not be verified." });
   }
 }
-const requireAdmin = (req, res, next) => {
-  if (!req.auth || !["owner", "admin"].includes(req.auth.role)) return res.status(403).json({ error: "Owner/Admin access required." });
+const requireAdmin = (req, res, next) => authenticate(req, res, () => {
+  if (!["owner", "admin"].includes(req.auth.role)) return res.status(403).json({ error: "Owner/Admin access required." });
   next();
-};
-const requireOwner = (req, res, next) => {
-  if (!req.auth || req.auth.role !== "owner") return res.status(403).json({ error: "Owner access required." });
+});
+const requireOwner = (req, res, next) => authenticate(req, res, () => {
+  if (req.auth.role !== "owner") return res.status(403).json({ error: "Owner access required." });
   next();
-};
+});
 
 app.get("/health", async (_req, res) => {
   let database = "not_configured";
@@ -102,8 +102,8 @@ app.use("/api", (req, res, next) => {
   if (!pool) return res.status(503).json({ error: "Database connection is not configured." });
   next();
 });
-app.use("/api", authenticate, createStaffAuthRouter({ pool, requireAdmin }));
-app.get("/api/owner/check", authenticate, requireOwner, (_req, res) => res.json({ ok: true, role: "owner" }));
+app.use("/api", createStaffAuthRouter({ pool, requireAdmin }));
+app.get("/api/owner/check", requireOwner, (_req, res) => res.json({ ok: true, role: "owner" }));
 
 app.use((err, _req, res, _next) => {
   // SQL details and secrets must never be returned to clients.
