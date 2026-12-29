@@ -28,7 +28,7 @@ export function createBusinessRouter({ pool, authenticate, requireAdmin, require
     const db=await pool.connect();
     try{
       await db.query("begin");
-      const existing=await db.query("select id,transaction_no,total,cash_received,change_due,status,created_at from sales where transaction_no=$1 for update",[key]);
+      const existing=await db.query("select id,transaction_no,total,cash_received,change_due,status,created_at from sales where idempotency_key=$1 for update",[key]);
       if(existing.rowCount){await db.query("commit");return res.json({sale:existing.rows[0],duplicate:true});}
       const ids=[...merged.keys()];
       const menu=await db.query("select id,name,selling_price from menu_items where id=any($1::uuid[]) and available=true for share",[ids]);
@@ -38,9 +38,9 @@ export function createBusinessRouter({ pool, authenticate, requireAdmin, require
       const total=items.reduce((sum,x)=>sum+Number(x.item.selling_price)*x.quantity,0);
       if(cash+0.00001<total){await db.query("rollback");return res.status(400).json({error:"Cash received is below the sale total.",total});}
       const transactionNo=makeNo("POS");
-      const sale=await db.query(`insert into sales(transaction_no,cashier_staff_id,status,total,cash_received,change_due)
-        values($1,$2,'confirmed',$3,$4,$5) returning id,transaction_no,status,total,cash_received,change_due,created_at`,
-        [transactionNo,req.staff.id,total.toFixed(2),cash.toFixed(2),(cash-total).toFixed(2)]);
+      const sale=await db.query(`insert into sales(transaction_no,cashier_staff_id,idempotency_key,status,total,cash_received,change_due)
+        values($1,$2,$3,'confirmed',$4,$5,$6) returning id,transaction_no,status,total,cash_received,change_due,created_at`,
+        [transactionNo,req.staff.id,key,total.toFixed(2),cash.toFixed(2),(cash-total).toFixed(2)]);
       for(const x of items) await db.query(`insert into sale_items(sale_id,menu_item_id,item_name_snapshot,quantity,unit_price,line_total)
         values($1,$2,$3,$4,$5,$6)`,[sale.rows[0].id,x.item.id,x.item.name,x.quantity,x.item.selling_price,(x.quantity*Number(x.item.selling_price)).toFixed(2)]);
       await db.query("insert into staff_security_events(staff_id,event_type,event_detail) values($1,'pos_sale_recorded',$2::jsonb)",
