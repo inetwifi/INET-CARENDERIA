@@ -1,0 +1,126 @@
+import express from "express";
+import crypto from "node:crypto";
+
+const money = n => Number.isFinite(Number(n)) && Number(n) >= 0;
+const qty = n => Number.isFinite(Number(n)) && Number(n) > 0;
+const clean = v => String(v ?? "").trim();
+const makeNo = prefix => prefix + "-" + new Date().toISOString().replace(/[-:.TZ]/g,"").slice(0,14) + "-" + crypto.randomBytes(3).toString("hex").toUpperCase();
+
+export function createBusinessRouter({ pool, authenticate, requireAdmin, requireOwner }) {
+  const r = express.Router();
+
+  // Public, read-only menu. Never returns internal cost or inventory data.
+  r.get("/public/menu", async (_req,res,next) => {
+    try {
+      const q=await pool.query(`select m.id,m.name,m.description,m.photo_url,m.selling_price,m.available,c.name category
+        from menu_items m left join categories c on c.id=m.category_id
+        where m.available=true order by c.name,m.name`);
+      res.json({items:q.rows});
+    } catch(e){next(e);}
+  });
+
+  // Public checkout: server prices are authoritative; payment always starts unpaid.
+  r.post("/public/orders", async (req,res,next) => {
+    const key=clean(req.get("idempotency-key"));
+    const customer=clean(req.body?.customerName), phone=clean(req.body?.cellphone), note=clean(req.body?.fulfilmentNote);
+    const lines=Array.isArray(req.body?.items)?req.body.items:[];
+    if(key.length<12 || key.length>160 || customer.length<2 || customer.length>120 ||
+       !/^[+0-9() -]{7,24}$/.test(phone) || note.length<2 || note.length>500 ||
+       !lines.length || lines.length>60) return res.status(400).json({error:"Complete customer details and a valid cart are required."});
+    const merged=new Map();
+    for(const line of lines){
+      const id=clean(line?.menuItemId), n=Number(line?.quantity);
+      if(!/^[0-9a-f-]{36}$/i.test(id) || !Number.isInteger(n) || n<1 || n>99)
+        return res.status(400).json({error:"Invalid cart item."});
+      merged.set(id,(merged.get(id)||0)+n);
+    }
+    const db=await pool.connect();
+    try{
+      await db.query("begin");
+      const prior=await db.query("select id,order_no,status,payment_status,total from customer_orders where idempotency_key=$1 for update",[key]);
+      if(prior.rowCount){await db.query("commit");return res.status(200).json({order:prior.rows[0],duplicate:true});}
+      const ids=[...merged.keys()];
+      const menu=await db.query("select id,name,selling_price from menu_items where id=any($1::uuid[]) and available=true for share",[ids]);
+      if(menu.rowCount!==ids.length){await db.query("rollback");return res.status(409).json({error:"One or more menu items are unavailable. Refresh the menu."});}
+      const byId=new Map(menu.rows.map(x=>[x.id,x]));
+      const items=[...merged].map(([id,n])=>({item:byId.get(id),quantity:n}));
+      const total=items.reduce((sum,x)=>sum+Number(x.item.selling_price)*x.quantity,0);
+      const orderNo=makeNo("ORD");
+      const order=await db.query(`insert into customer_orders(order_no,customer_name,cellphone,fulfilment_note,total,idempotency_key)
+        values($1,$2,$3,$4,$5,$6) returning id,order_no,status,payment_status,total,created_at`,
+        [orderNo,customer,phone,note,total.toFixed(2),key]);
+      for(const x of items) await db.query(`insert into customer_order_items(order_id,menu_item_id,item_name_snapshot,quantity,unit_price,line_total)
+        values($1,$2,$3,$4,$5,$6)`,[order.rows[0].id,x.item.id,x.item.name,x.quantity,x.item.selling_price,(x.quantity*Number(x.item.selling_price)).toFixed(2)]);
+      await db.query("commit");
+      res.status(201).json({order:order.rows[0]});
+    }catch(e){await db.query("rollback");next(e);}finally{db.release();}
+  });
+
+  r.get("/admin/inventory", requireAdmin, async (_req,res,next)=>{
+    try{const q=await pool.query(`select i.id,i.name,i.category_id,i.photo_url,i.quantity,i.unit,i.cost_price,i.low_stock_threshold,i.supplier,c.name category
+      from inventory_items i left join categories c on c.id=i.category_id order by c.name,i.name`);res.json({items:q.rows});}catch(e){next(e);}
+  });
+
+  r.post("/admin/inventory/:id/movements", requireAdmin, async(req,res,next)=>{
+    const amount=Number(req.body?.quantity), type=clean(req.body?.movementType), reason=clean(req.body?.reason);
+    if(!qty(amount)||!["stock_in","stock_out","adjustment"].includes(type)||reason.length<3||reason.length>300)
+      return res.status(400).json({error:"Valid quantity, movement type and reason are required."});
+    const db=await pool.connect();
+    try{
+      await db.query("begin");
+      const q=await db.query("select id,quantity,unit from inventory_items where id=$1 for update",[req.params.id]);
+      if(!q.rowCount){await db.query("rollback");return res.status(404).json({error:"Inventory item not found."});}
+      const current=Number(q.rows[0].quantity||0), next=type==="stock_in"?current+amount:type==="stock_out"?current-amount:amount;
+      if(next<0){await db.query("rollback");return res.status(409).json({error:"Insufficient stock."});}
+      await db.query("update inventory_items set quantity=$2,updated_by=$3,updated_at=now() where id=$1",[q.rows[0].id,next,req.auth.userId]);
+      await db.query(`insert into inventory_movements(inventory_item_id,movement_type,quantity,unit,reason,actor_id)
+        values($1,$2,$3,$4,$5,$6)`,[q.rows[0].id,type,amount,q.rows[0].unit||"unit",reason,req.auth.userId]);
+      await db.query("insert into activity_logs(actor_id,action,entity_type,entity_id,after_data,reason) values($1,$2,'inventory_item',$3,$4::jsonb,$5)",
+        [req.auth.userId,type,q.rows[0].id,JSON.stringify({quantity:next}),reason]);
+      await db.query("commit");res.json({ok:true,quantity:next});
+    }catch(e){await db.query("rollback");next(e);}finally{db.release();}
+  });
+
+  r.get("/admin/orders", requireAdmin, async(_req,res,next)=>{
+    try{const q=await pool.query(`select o.*,coalesce(json_agg(json_build_object('name',i.item_name_snapshot,'quantity',i.quantity,'unitPrice',i.unit_price,'lineTotal',i.line_total)) filter(where i.id is not null),'[]') items
+      from customer_orders o left join customer_order_items i on i.order_id=o.id group by o.id order by o.created_at desc limit 250`);res.json({orders:q.rows});}catch(e){next(e);}
+  });
+
+  r.patch("/admin/orders/:id/status", requireAdmin, async(req,res,next)=>{
+    const status=clean(req.body?.status);
+    if(!["accepted","preparing","ready","completed","cancelled"].includes(status))return res.status(400).json({error:"Invalid order status."});
+    try{const q=await pool.query("update customer_orders set status=$2,updated_at=now() where id=$1 returning id,order_no,status,payment_status",[req.params.id,status]);
+      if(!q.rowCount)return res.status(404).json({error:"Order not found."});
+      await pool.query("insert into activity_logs(actor_id,action,entity_type,entity_id,after_data) values($1,'customer_order_status_changed','customer_order',$2,$3::jsonb)",[req.auth.userId,req.params.id,JSON.stringify(q.rows[0])]);
+      res.json({order:q.rows[0]});
+    }catch(e){next(e);}
+  });
+
+  r.post("/admin/orders/:id/verify-payment", requireAdmin, async(req,res,next)=>{
+    const reason=clean(req.body?.verificationReference);
+    if(reason.length<3||reason.length>160)return res.status(400).json({error:"Independent payment verification reference is required."});
+    try{const q=await pool.query("update customer_orders set payment_status='verified_paid',updated_at=now() where id=$1 and payment_status='unpaid' returning id,order_no,payment_status",[req.params.id]);
+      if(!q.rowCount)return res.status(409).json({error:"Order not found or payment is not awaiting verification."});
+      await pool.query("insert into activity_logs(actor_id,action,entity_type,entity_id,after_data,reason) values($1,'customer_payment_verified','customer_order',$2,$3::jsonb,$4)",[req.auth.userId,req.params.id,JSON.stringify(q.rows[0]),reason]);
+      res.json({order:q.rows[0]});
+    }catch(e){next(e);}
+  });
+
+  r.get("/admin/reports/daily", requireAdmin, async(req,res,next)=>{
+    const date=/^\d{4}-\d{2}-\d{2}$/.test(clean(req.query.date))?clean(req.query.date):new Date().toISOString().slice(0,10);
+    try{const q=await pool.query(`select count(*)::int transactions,coalesce(sum(total),0)::numeric(14,2) gross_sales,
+      coalesce(sum(case when status='voided' then total else 0 end),0)::numeric(14,2) voided_sales
+      from sales where created_at >= $1::date and created_at < $1::date + interval '1 day'`,[date]);res.json({date,...q.rows[0]});}catch(e){next(e);}
+  });
+
+  r.get("/owner/expenses", requireOwner, async(_req,res,next)=>{
+    try{const q=await pool.query("select * from other_expenses order by expense_date desc limit 500");res.json({expenses:q.rows});}catch(e){next(e);}
+  });
+  r.post("/owner/expenses", requireOwner, async(req,res,next)=>{
+    const category=clean(req.body?.category),description=clean(req.body?.description),amount=Number(req.body?.amount);
+    if(!category||category.length>80||!description||description.length>300||!money(amount)||amount<=0)return res.status(400).json({error:"Valid expense category, description and amount are required."});
+    try{const q=await pool.query("insert into other_expenses(category,description,amount,created_by) values($1,$2,$3,$4) returning *",[category,description,amount,req.auth.userId]);res.status(201).json({expense:q.rows[0]});}catch(e){next(e);}
+  });
+
+  return r;
+}
