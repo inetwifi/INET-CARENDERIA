@@ -27955,7 +27955,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   }
 
   // admin-auth-client.js
-  var AUTH_BASE_URL = "https://ep-raspy-sound-bishuqga.neonauth.c-5.ap-southeast-1.aws.neon.tech/neondb/auth";
+  var AUTH_BASE_URL = "https://ep-curly-waterfall-bixsbk7x.neonauth.c-5.ap-southeast-1.aws.neon.tech/neondb/auth";
   var API_BASE_URL = "https://inet-carenderia-api-nd2o.onrender.com";
   var authClient = createAuthClient2(AUTH_BASE_URL);
   var adminIdentity = null;
