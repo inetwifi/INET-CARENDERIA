@@ -1,7 +1,7 @@
 import { createAuthClient } from "@neon/auth";
 
-const AUTH_BASE_URL = "https://ep-curly-waterfall-bixsbk7x.neonauth.c-5.ap-southeast-1.aws.neon.tech/neondb/auth";
-const API_BASE_URL = "https://br-soft-river-binz8emm-api.compute.c-5.ap-southeast-1.aws.neon.tech";
+const AUTH_BASE_URL = "https://ep-raspy-sound-bishuqga.neonauth.c-5.ap-southeast-1.aws.neon.tech/neondb/auth";
+const API_BASE_URL = "https://inet-carenderia-api-nd2o.onrender.com";
 const authClient = createAuthClient(AUTH_BASE_URL);
 let adminIdentity = null;
 let busy = false;
@@ -43,11 +43,22 @@ async function api(path, method="GET", body) {
 }
 function setAdminPortal(user) {
   adminIdentity = user;
+  // A verified Admin/Owner session must leave the login gate and open the Admin dashboard.
+  const query = new URLSearchParams(window.location.search);
+  if (query.get("customer") === "1" || query.get("staff") === "1") {
+    query.delete("customer");
+    query.delete("staff");
+    query.set("admin", "1");
+    window.history.replaceState(window.history.state, "", window.location.pathname + "?"+query.toString()+window.location.hash);
+  }
+  document.documentElement.classList.remove("portal-auth-gate", "portal-admin-entry", "portal-staff-entry");
+  document.body.classList.remove("customer-mode");
   const role=el("role");
-  if (![...role.options].some(o=>o.value==="Admin")) role.add(new Option("Admin","Admin"));
-  role.value="Admin";
-  role.disabled=false;
-  role.dispatchEvent(new Event("change"));
+  if (role && ![...role.options].some(o=>o.value==="Admin")) role.add(new Option("Admin","Admin"));
+  if (role) { role.value="Admin"; role.disabled=false; role.dispatchEvent(new Event("change")); }
+  if (typeof applyRoleView === "function") applyRoleView();
+  if (typeof go === "function") go("dashboard");
+  document.querySelectorAll(".page").forEach(page => page.classList.toggle("active", page.id === "dashboard"));
   const button=el("openAdminLogin");
   if(button){button.textContent="Admin Logout";button.onclick=inetAdminSignOut;}
   const modal=el("adminAuthModal"); if(modal){modal.style.display="none";modal.hidden=true;}
