@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/staff-registration-auth
+      - work/pos-v3-program
     paths-ignore:
       - 'neon/functions/api/build/**'
       - 'admin-auth-client.bundle.js'
