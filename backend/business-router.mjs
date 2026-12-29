@@ -28,8 +28,8 @@ export function createBusinessRouter({ pool, authenticate, requireAdmin, require
     const db=await pool.connect();
     try{
       await db.query("begin");
-      const existing=await db.query("select id,transaction_no,total,cash_received,change_due,status,created_at from sales where idempotency_key=$1 for update",[key]);
-      if(existing.rowCount){await db.query("commit");return res.json({sale:existing.rows[0],duplicate:true});}
+      const existing=await db.query("select id,transaction_no,cashier_staff_id,total,cash_received,change_due,status,created_at from sales where idempotency_key=$1 for update",[key]);
+      if(existing.rowCount){if(String(existing.rows[0].cashier_staff_id)!==String(req.staff.id)){await db.query("rollback");return res.status(409).json({error:"Idempotency key is already used by another cashier."});}await db.query("commit");return res.json({sale:existing.rows[0],duplicate:true});}
       const ids=[...merged.keys()];
       const menu=await db.query("select id,name,selling_price from menu_items where id=any($1::uuid[]) and available=true for share",[ids]);
       if(menu.rowCount!==ids.length){await db.query("rollback");return res.status(409).json({error:"Menu item unavailable. Refresh POS menu."});}
