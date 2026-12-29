@@ -28,7 +28,7 @@ end $posv3$;
 alter table public.app_users add column if not exists auth_subject text;
 -- Preserve existing Owner/Admin identity when this migration runs inside Neon Auth.
 -- Local PostgreSQL test databases do not contain the neon_auth schema.
-do $
+do $v3$
 begin
   if to_regclass('neon_auth."user"') is not null then
     execute 'update public.app_users a
@@ -36,7 +36,7 @@ begin
               where a.auth_subject is null
                 and exists (select 1 from neon_auth."user" u where u.id::text = a.id::text)';
   end if;
-end $;
+end $v3$;
 alter table public.app_users add column if not exists username_normalized text;
 alter table public.app_users add column if not exists phone_verified_at timestamptz;
 alter table public.app_users drop constraint if exists app_users_role_check;
