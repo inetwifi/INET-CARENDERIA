@@ -39,8 +39,16 @@ export function createBusinessRouter({ pool, authenticate, requireAdmin, require
       if(cash+0.00001<total){await db.query("rollback");return res.status(400).json({error:"Cash received is below the sale total.",total});}
       const transactionNo=makeNo("POS");
       const sale=await db.query(`insert into sales(transaction_no,cashier_staff_id,idempotency_key,status,total,cash_received,change_due)
-        values($1,$2,$3,'confirmed',$4,$5,$6) returning id,transaction_no,status,total,cash_received,change_due,created_at`,
+        values($1,$2,$3,'confirmed',$4,$5,$6)
+        on conflict (idempotency_key) where idempotency_key is not null do nothing
+        returning id,transaction_no,status,total,cash_received,change_due,created_at`,
         [transactionNo,req.staff.id,key,total.toFixed(2),cash.toFixed(2),(cash-total).toFixed(2)]);
+      if(!sale.rowCount){
+        const duplicate=await db.query("select id,transaction_no,total,cash_received,change_due,status,created_at from sales where idempotency_key=$1",[key]);
+        if(!duplicate.rowCount) throw new Error("POS idempotency conflict could not be resolved.");
+        await db.query("commit");
+        return res.json({sale:duplicate.rows[0],duplicate:true});
+      }
       for(const x of items) await db.query(`insert into sale_items(sale_id,menu_item_id,item_name_snapshot,quantity,unit_price,line_total)
         values($1,$2,$3,$4,$5,$6)`,[sale.rows[0].id,x.item.id,x.item.name,x.quantity,x.item.selling_price,(x.quantity*Number(x.item.selling_price)).toFixed(2)]);
       await db.query("insert into staff_security_events(staff_id,event_type,event_detail) values($1,'pos_sale_recorded',$2::jsonb)",
@@ -98,8 +106,16 @@ export function createBusinessRouter({ pool, authenticate, requireAdmin, require
       const total=items.reduce((sum,x)=>sum+Number(x.item.selling_price)*x.quantity,0);
       const orderNo=makeNo("ORD");
       const order=await db.query(`insert into customer_orders(order_no,customer_name,cellphone,fulfilment_note,total,idempotency_key)
-        values($1,$2,$3,$4,$5,$6) returning id,order_no,status,payment_status,total,created_at`,
+        values($1,$2,$3,$4,$5,$6)
+        on conflict (idempotency_key) do nothing
+        returning id,order_no,status,payment_status,total,created_at`,
         [orderNo,customer,phone,note,total.toFixed(2),key]);
+      if(!order.rowCount){
+        const duplicate=await db.query("select id,order_no,status,payment_status,total from customer_orders where idempotency_key=$1",[key]);
+        if(!duplicate.rowCount) throw new Error("Customer order idempotency conflict could not be resolved.");
+        await db.query("commit");
+        return res.json({order:duplicate.rows[0],duplicate:true});
+      }
       for(const x of items) await db.query(`insert into customer_order_items(order_id,menu_item_id,item_name_snapshot,quantity,unit_price,line_total)
         values($1,$2,$3,$4,$5,$6)`,[order.rows[0].id,x.item.id,x.item.name,x.quantity,x.item.selling_price,(x.quantity*Number(x.item.selling_price)).toFixed(2)]);
       await db.query("commit");
