@@ -21,7 +21,7 @@ const db=()=>{if(!DB_URL)throw new Error("DATABASE_URL is not available in this 
 async function hashSecret(value){const salt=crypto.randomBytes(16);const key=await scrypt(value,salt,64);return "scrypt:"+salt.toString("hex")+":"+Buffer.from(key).toString("hex");}
 async function verifySecret(value,encoded){if(!encoded||!encoded.startsWith("scrypt:"))return false;const [,salt,hex]=encoded.split(":");const expected=Buffer.from(hex||"","hex");if(!salt||!expected.length)return false;const actual=Buffer.from(await scrypt(value,Buffer.from(salt,"hex"),expected.length));return actual.length===expected.length&&crypto.timingSafeEqual(actual,expected);}
 async function identity(req){const auth=req.headers.get("authorization")||"";if(!auth.toLowerCase().startsWith("bearer ")||!AUTH_BASE||!JWKS_URL)return null;try{jwks ||= createRemoteJWKSet(new URL(JWKS_URL));const {payload}=await jwtVerify(auth.slice(7),jwks,{issuer:new URL(AUTH_BASE).origin});return typeof payload.sub==="string"?payload:null;}catch{return null;}}
-async function appUser(req){const p=await identity(req);if(!p)return null;const q=await db().query(`select a.id::text,a.email,a.display_name,a.role,a.active,u."emailVerified" as email_verified from public.app_users a join neon_auth."user" u on u.id=a.id where a.id=$1::uuid limit 1`,[p.sub]);const u=q.rows[0];if(!u||!u.active||!u.email_verified)return null;return {...u,role:String(u.role||"").toLowerCase()};}
+async function appUser(req){const p=await identity(req);if(!p)return null;const q=await db().query(`select a.id::text,a.email,a.display_name,a.role,a.active,u."emailVerified" as email_verified from public.app_users a join neon_auth."user" u on u.id::text=a.auth_subject where a.auth_subject=$1 limit 1`,[p.sub]);const u=q.rows[0];if(!u||!u.active||!u.email_verified)return null;return {...u,role:String(u.role||"").toLowerCase()};}
 async function adminUser(req){const u=await appUser(req);return u&&["admin","owner"].includes(u.role)?u:null;}
 async function ownerUser(req){const u=await appUser(req);return u&&u.role==="owner"?u:null;}
 async function makeSetupCode(client,staffId,purpose,adminId){const raw=makeToken();await client.query("insert into public.staff_setup_tokens(staff_id,token_hash,purpose,expires_at,created_by) values($1,$2,$3,now()+interval '30 minutes',$4)",[staffId,digest(raw),purpose,adminId]);return raw;}
@@ -42,9 +42,13 @@ export default {async fetch(req){
   try{
    await client.query("begin");
    await client.query("select pg_advisory_xact_lock(hashtext('inet-carenderia-owner-bootstrap'))");
-   const existing=await client.query("select id::text,email,role from public.app_users where role='owner' limit 1");
-   if(existing.rowCount&&existing.rows[0].id!==user.id){await client.query("rollback");return out({error:"An Owner account is already initialized."},409);}
-   await client.query("insert into public.app_users(id,email,display_name,role,active) values($1::uuid,$2,$3,'owner',true) on conflict(id) do update set email=excluded.email,display_name=excluded.display_name,role='owner',active=true,updated_at=now()",[user.id,user.email,displayName||user.name||"INET CARENDERIA Owner"]);
+   const existing=await client.query("select id::text,auth_subject from public.app_users where role='owner' limit 1");
+   if(existing.rowCount&&existing.rows[0].auth_subject!==p.sub){await client.query("rollback");return out({error:"An Owner account is already initialized."},409);}
+   if(existing.rowCount){
+    await client.query("update public.app_users set email=$2,display_name=$3,active=true,updated_at=now() where id=$1",[existing.rows[0].id,user.email,displayName||user.name||"INET CARENDERIA Owner"]);
+   }else{
+    await client.query("insert into public.app_users(email,display_name,role,active,auth_subject) values($1,$2,'owner',true,$3)",[user.email,displayName||user.name||"INET CARENDERIA Owner",p.sub]);
+   }
    await client.query("commit");
    const result=await appUser(req);
    return result?out({ok:true,user:{id:result.id,email:result.email,name:result.display_name,role:result.role}}):out({error:"Owner account was created but the verified session could not be confirmed."},401);
