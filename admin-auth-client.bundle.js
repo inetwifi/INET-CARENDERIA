@@ -28038,6 +28038,14 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     role2.value = "Admin";
     role2.disabled = false;
     role2.dispatchEvent(new Event("change"));
+    // Explicitly render the Owner workspace after authentication. Do not leave
+    // the Customer storefront as the active page from the pre-login state.
+    document.body.classList.remove("customer-mode");
+    if (typeof applyRoleView === "function") applyRoleView();
+    if (typeof go === "function") go("dashboard");
+    document.querySelectorAll(".page").forEach((page) => {
+      page.classList.toggle("active", page.id === "dashboard");
+    });
     const button = el("openAdminLogin");
     if (button) {
       button.textContent = "Admin Logout";
