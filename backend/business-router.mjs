@@ -1,5 +1,6 @@
 import express from "express";
 import crypto from "node:crypto";
+import { requireStaffSession } from "./staff-auth-router.mjs";
 
 const money = n => Number.isFinite(Number(n)) && Number(n) >= 0;
 const qty = n => Number.isFinite(Number(n)) && Number(n) > 0;
@@ -8,6 +9,56 @@ const makeNo = prefix => prefix + "-" + new Date().toISOString().replace(/[-:.TZ
 
 export function createBusinessRouter({ pool, authenticate, requireAdmin, requireOwner }) {
   const r = express.Router();
+
+
+  // Staff POS: prices are loaded from the server, and each sale is committed atomically.
+  r.post("/staff/pos/sales", requireStaffSession(pool), async(req,res,next)=>{
+    const lines=Array.isArray(req.body?.items)?req.body.items:[];
+    const cash=Number(req.body?.cashReceived);
+    const key=clean(req.get("idempotency-key"));
+    if(!key||key.length<12||key.length>160||!lines.length||lines.length>80||!money(cash))
+      return res.status(400).json({error:"Valid cart, cash received and idempotency key are required."});
+    const merged=new Map();
+    for(const line of lines){
+      const id=clean(line?.menuItemId), n=Number(line?.quantity);
+      if(!/^[0-9a-f-]{36}$/i.test(id)||!Number.isInteger(n)||n<1||n>999)
+        return res.status(400).json({error:"Invalid POS cart item."});
+      merged.set(id,(merged.get(id)||0)+n);
+    }
+    const db=await pool.connect();
+    try{
+      await db.query("begin");
+      const existing=await db.query("select id,transaction_no,total,cash_received,change_due,status,created_at from sales where transaction_no=$1 for update",[key]);
+      if(existing.rowCount){await db.query("commit");return res.json({sale:existing.rows[0],duplicate:true});}
+      const ids=[...merged.keys()];
+      const menu=await db.query("select id,name,selling_price from menu_items where id=any($1::uuid[]) and available=true for share",[ids]);
+      if(menu.rowCount!==ids.length){await db.query("rollback");return res.status(409).json({error:"Menu item unavailable. Refresh POS menu."});}
+      const byId=new Map(menu.rows.map(x=>[x.id,x]));
+      const items=[...merged].map(([id,n])=>({item:byId.get(id),quantity:n}));
+      const total=items.reduce((sum,x)=>sum+Number(x.item.selling_price)*x.quantity,0);
+      if(cash+0.00001<total){await db.query("rollback");return res.status(400).json({error:"Cash received is below the sale total.",total});}
+      const transactionNo=makeNo("POS");
+      const sale=await db.query(`insert into sales(transaction_no,cashier_staff_id,status,total,cash_received,change_due)
+        values($1,$2,'confirmed',$3,$4,$5) returning id,transaction_no,status,total,cash_received,change_due,created_at`,
+        [transactionNo,req.staff.id,total.toFixed(2),cash.toFixed(2),(cash-total).toFixed(2)]);
+      for(const x of items) await db.query(`insert into sale_items(sale_id,menu_item_id,item_name_snapshot,quantity,unit_price,line_total)
+        values($1,$2,$3,$4,$5,$6)`,[sale.rows[0].id,x.item.id,x.item.name,x.quantity,x.item.selling_price,(x.quantity*Number(x.item.selling_price)).toFixed(2)]);
+      await db.query("insert into staff_security_events(staff_id,event_type,event_detail) values($1,'pos_sale_recorded',$2::jsonb)",
+        [req.staff.id,JSON.stringify({saleId:sale.rows[0].id,transactionNo})]);
+      await db.query("commit");
+      res.status(201).json({sale:sale.rows[0],items:items.map(x=>({name:x.item.name,quantity:x.quantity,unitPrice:x.item.selling_price,lineTotal:(x.quantity*Number(x.item.selling_price)).toFixed(2)}))});
+    }catch(e){await db.query("rollback");next(e);}finally{db.release();}
+  });
+
+  r.get("/staff/pos/sales", requireStaffSession(pool), async(req,res,next)=>{
+    try{
+      const q=await pool.query(`select s.id,s.transaction_no,s.total,s.cash_received,s.change_due,s.status,s.created_at,
+        coalesce(json_agg(json_build_object('name',i.item_name_snapshot,'quantity',i.quantity,'unitPrice',i.unit_price,'lineTotal',i.line_total)) filter(where i.id is not null),'[]') items
+        from sales s left join sale_items i on i.sale_id=s.id where s.cashier_staff_id=$1
+        group by s.id order by s.created_at desc limit 200`,[req.staff.id]);
+      res.json({sales:q.rows});
+    }catch(e){next(e);}
+  });
 
   // Public, read-only menu. Never returns internal cost or inventory data.
   r.get("/public/menu", async (_req,res,next) => {
