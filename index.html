@@ -665,7 +665,7 @@ body.customer-mode #store .welcome{margin-top:0!important}
   <p id="staffAuthMessage" class="muted">Ilagay ang registered name at password.</p>
   <div id="staffPasswordStep">
    <label>Registered name / Username</label><input id="staffLoginName" class="field" autocomplete="username" style="width:100%;margin:5px 0 10px">
-   <label>Password</label><input id="staffLoginPassword" class="field" type="password" autocomplete="current-password" style="width:100%;margin:5px 0 12px">
+   <label>Password</label><div class="inet-password-wrap"><input id="staffLoginPassword" class="field" type="password" autocomplete="current-password" style="width:100%;margin:5px 0 12px"><button class="inet-eye" type="button" aria-label="Show password" onclick="inetTogglePassword('staffLoginPassword',this)">◉</button></div>
    <button type="button" style="width:100%" onclick="inetStaffPasswordLogin()">Continue</button>
   </div>
   <div id="staffPinStep" hidden>
