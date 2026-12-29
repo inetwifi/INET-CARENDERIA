@@ -28006,8 +28006,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   }
 
   // admin-auth-client.js
-  var AUTH_BASE_URL = "https://ep-curly-waterfall-bixsbk7x.neonauth.c-5.ap-southeast-1.aws.neon.tech/neondb/auth";
-  var API_BASE_URL = "https://br-soft-river-binz8emm-api.compute.c-5.ap-southeast-1.aws.neon.tech";
+  var AUTH_BASE_URL = "https://ep-raspy-sound-bishuqga.neonauth.c-5.ap-southeast-1.aws.neon.tech/neondb/auth";
+  var API_BASE_URL = "https://inet-carenderia-api-nd2o.onrender.com";
   var authClient = createAuthClient2(AUTH_BASE_URL);
   var adminIdentity = null;
   var busy = false;
@@ -28074,11 +28074,25 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   }
   function setAdminPortal(user) {
     adminIdentity = user;
+    const query = new URLSearchParams(window.location.search);
+    if (query.get("customer") === "1" || query.get("staff") === "1") {
+      query.delete("customer");
+      query.delete("staff");
+      query.set("admin", "1");
+      window.history.replaceState(window.history.state, "", window.location.pathname + "?" + query.toString() + window.location.hash);
+    }
+    document.documentElement.classList.remove("portal-auth-gate", "portal-admin-entry", "portal-staff-entry");
+    document.body.classList.remove("customer-mode");
     const role2 = el("role");
-    if (![...role2.options].some((o) => o.value === "Admin")) role2.add(new Option("Admin", "Admin"));
-    role2.value = "Admin";
-    role2.disabled = false;
-    role2.dispatchEvent(new Event("change"));
+    if (role2 && ![...role2.options].some((o) => o.value === "Admin")) role2.add(new Option("Admin", "Admin"));
+    if (role2) {
+      role2.value = "Admin";
+      role2.disabled = false;
+      role2.dispatchEvent(new Event("change"));
+    }
+    if (typeof applyRoleView === "function") applyRoleView();
+    if (typeof go === "function") go("dashboard");
+    document.querySelectorAll(".page").forEach((page) => page.classList.toggle("active", page.id === "dashboard"));
     const button = el("openAdminLogin");
     if (button) {
       button.textContent = "Admin Logout";
