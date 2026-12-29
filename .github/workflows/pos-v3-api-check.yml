@@ -6,12 +6,14 @@ on:
       - work/pos-v3-program
     paths:
       - "backend/**"
+      - "database/**"
       - ".github/workflows/pos-v3-api-check.yml"
   pull_request:
     branches:
       - main
     paths:
       - "backend/**"
+      - "database/**"
       - ".github/workflows/pos-v3-api-check.yml"
 
 permissions:
@@ -39,3 +41,36 @@ jobs:
           grep -q 'requireAdmin' backend/server.mjs
           grep -q 'Origin not allowed' backend/server.mjs
           grep -q 'express.json({ limit: "256kb"' backend/server.mjs
+
+  migration-test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: inet_test
+          POSTGRES_PASSWORD: inet_test
+          POSTGRES_DB: inet_carenderia_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U inet_test -d inet_carenderia_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Apply clean baseline and migrations twice
+        env:
+          PGPASSWORD: inet_test
+        run: |
+          set -euo pipefail
+          export PGHOST=127.0.0.1 PGPORT=5432 PGUSER=inet_test PGDATABASE=inet_carenderia_test
+          psql -v ON_ERROR_STOP=1 -f database/schema.sql
+          psql -v ON_ERROR_STOP=1 -f database/migrations/20261222_staff_auth.sql
+          psql -v ON_ERROR_STOP=1 -f database/migrations/20261229_pos_v3_additive.sql
+          # Re-run the additive migration to verify retry safety.
+          psql -v ON_ERROR_STOP=1 -f database/migrations/20261229_pos_v3_additive.sql
+          psql -v ON_ERROR_STOP=1 -c "select conname from pg_constraint where conname in ('stock_request_staff_exactly_one','sales_cashier_exactly_one','app_users_role_check')"
