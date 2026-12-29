@@ -4397,7 +4397,7 @@ ${suffix}`;
   };
   GoTrueClient.nextInstanceID = 0;
 
-  // node_modules/@neon/auth/dist/session-verifier.js
+  // node_modules/@neon/auth/dist/link-result.js
   var X_NEON_CLIENT_INFO_HEADER = "X-Neon-Client-Info";
   function hasGlobalProperty(key) {
     return key in globalThis;
@@ -4472,7 +4472,7 @@ ${suffix}`;
     };
   }
   var name = "@neon/auth";
-  var version2 = "0.9.0";
+  var version2 = "0.10.0";
   var dependencies = {
     "@better-auth/core": "~1.7.16",
     "@better-auth/oauth-provider": "~1.7.16",
@@ -4932,9 +4932,56 @@ ${suffix}`;
     if (status >= 200 && status < 300) return true;
     return status >= 400 && status < 500 && errorCode !== null && SETTLED_SESSION_VERIFIER_ERROR_CODES.has(errorCode);
   }
+  async function fetchLinkResult(input2, init) {
+    const url2 = new URL(input2 instanceof Request ? input2.url : input2);
+    const { searchParams } = url2;
+    const isMagicLink = url2.pathname.endsWith("/magic-link/verify");
+    const callbackURL = searchParams.get("callbackURL");
+    if (isMagicLink) for (const name2 of MAGIC_LINK_CALLBACKS) searchParams.delete(name2);
+    else if (callbackURL !== null) searchParams.set("callbackURL", withoutError(callbackURL));
+    else return fetch(input2, init);
+    const response = await fetch(input2 instanceof Request ? new Request(url2, input2) : url2, {
+      ...init,
+      redirect: "manual"
+    });
+    const location = response.headers.get("location");
+    if (!location || response.status !== 302) return response;
+    const code = new URL(location, url2).searchParams.get("error");
+    const headers = new Headers(response.headers);
+    headers.delete("location");
+    headers.delete("content-length");
+    if (code === null) {
+      const isVerifyEmail = url2.pathname.endsWith("/verify-email");
+      return Response.json(isVerifyEmail ? {
+        status: true,
+        user: null
+      } : null, { headers });
+    }
+    const words = code.replaceAll("_", " ").toLowerCase();
+    return Response.json({
+      code,
+      message: words.charAt(0).toUpperCase() + words.slice(1)
+    }, {
+      status: 401,
+      statusText: "Unauthorized",
+      headers
+    });
+  }
+  function withoutError(callbackURL) {
+    const url2 = URL.canParse(callbackURL, PLACEHOLDER) ? new URL(callbackURL, PLACEHOLDER) : void 0;
+    if (!url2?.searchParams.has("error")) return callbackURL;
+    url2.searchParams.delete("error");
+    return url2.origin === PLACEHOLDER ? url2.href.slice(PLACEHOLDER.length) : url2.href;
+  }
+  var PLACEHOLDER = "http://app.invalid";
+  var MAGIC_LINK_CALLBACKS = [
+    "callbackURL",
+    "newUserCallbackURL",
+    "errorCallbackURL"
+  ];
 
   // node_modules/better-auth/dist/package.mjs
-  var version3 = "1.7.31";
+  var version3 = "1.7.32";
 
   // node_modules/better-auth/dist/version.mjs
   var PACKAGE_VERSION = version3;
@@ -6933,7 +6980,7 @@ ${suffix}`;
               const visited = /* @__PURE__ */ new Set();
               for (const match of matches) {
                 const signal = atoms[match.signal];
-                if (!signal) return;
+                if (!signal) continue;
                 if (visited.has(match.signal)) continue;
                 visited.add(match.signal);
                 const val = signal.get();
@@ -6965,7 +7012,7 @@ ${suffix}`;
     return createDynamicPathProxy(routes, $fetch, pluginPathMethods, pluginsAtoms, atomListeners);
   }
 
-  // node_modules/@better-auth/oauth-provider/dist/version-DHxxFgg2.mjs
+  // node_modules/@better-auth/oauth-provider/dist/version-CVKNTj-V.mjs
   var signedQueryParameterNameParam = "ba_param";
   function getSignedOAuthQueryParameterNames(params) {
     const signedParameterNames = params.getAll(signedQueryParameterNameParam);
@@ -6981,7 +7028,7 @@ ${suffix}`;
     for (const [key, value] of params.entries()) if (key === "sig" || key === signedQueryParameterNameParam || signedParameterNames.has(key)) signedParams.append(key, value);
     return signedParams.toString();
   }
-  var PACKAGE_VERSION2 = "1.7.31";
+  var PACKAGE_VERSION2 = "1.7.32";
 
   // node_modules/better-auth/dist/plugins/admin/error-codes.mjs
   var ADMIN_ERROR_CODES = defineErrorCodes({
@@ -27313,6 +27360,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   var isBrowser2 = () => {
     return globalThis.window !== void 0 && typeof document !== "undefined";
   };
+  var isServer3 = () => {
+    return "Deno" in globalThis || globalThis.window === void 0 && globalThis.location === void 0;
+  };
   var isIframe = () => {
     if (!isBrowser2()) return false;
     try {
@@ -27863,10 +27913,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
           },
           customFetchImpl: async (url2, init) => {
             const headers = injectClientInfo2(init?.headers);
+            const send = isServer3() ? fetchLinkResult : fetch;
             const betterAuthMethod = deriveBetterAuthMethodFromUrl(url2.toString());
             if (headers.has("X-Force-Fetch")) {
               headers.delete(FORCE_FETCH_HEADER);
-              const response2 = await fetch(url2, {
+              const response2 = await send(url2, {
                 ...init,
                 headers
               });
@@ -27879,7 +27930,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
               if (response2) return response2;
             }
             const key = `${init?.method || "GET"}:${url2}:${init?.body || ""}`;
-            const response = await BETTER_AUTH_METHODS_IN_FLIGHT_REQUESTS.deduplicate(key, () => fetch(url2, {
+            const response = await BETTER_AUTH_METHODS_IN_FLIGHT_REQUESTS.deduplicate(key, () => send(url2, {
               ...init,
               headers
             }));
@@ -27956,7 +28007,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 
   // admin-auth-client.js
   var AUTH_BASE_URL = "https://ep-curly-waterfall-bixsbk7x.neonauth.c-5.ap-southeast-1.aws.neon.tech/neondb/auth";
-  var API_BASE_URL = "https://inet-carenderia-api-nd2o.onrender.com";
+  var API_BASE_URL = "https://br-soft-river-binz8emm-api.compute.c-5.ap-southeast-1.aws.neon.tech";
   var authClient = createAuthClient2(AUTH_BASE_URL);
   var adminIdentity = null;
   var busy = false;
@@ -28022,30 +28073,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return data;
   }
   function setAdminPortal(user) {
-    // A verified Owner/Admin may sign in from the customer storefront's account icon.
-    // Remove the public customer route before applying the verified Admin role.
-    const currentUrl = new URL(window.location.href);
-    if (currentUrl.searchParams.get("customer") === "1") {
-      currentUrl.searchParams.delete("customer");
-      currentUrl.searchParams.set("admin", "1");
-      window.history.replaceState(window.history.state, "", currentUrl.pathname + currentUrl.search + currentUrl.hash);
-    }
-    document.body.classList.remove("customer-mode");
     adminIdentity = user;
-    document.documentElement.classList.remove("portal-auth-gate", "portal-admin-entry");
     const role2 = el("role");
     if (![...role2.options].some((o) => o.value === "Admin")) role2.add(new Option("Admin", "Admin"));
     role2.value = "Admin";
     role2.disabled = false;
     role2.dispatchEvent(new Event("change"));
-    // Explicitly render the Owner workspace after authentication. Do not leave
-    // the Customer storefront as the active page from the pre-login state.
-    document.body.classList.remove("customer-mode");
-    if (typeof applyRoleView === "function") applyRoleView();
-    if (typeof go === "function") go("dashboard");
-    document.querySelectorAll(".page").forEach((page) => {
-      page.classList.toggle("active", page.id === "dashboard");
-    });
     const button = el("openAdminLogin");
     if (button) {
       button.textContent = "Admin Logout";
@@ -28106,54 +28139,6 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     } finally {
       busy = false;
       button.disabled = false;
-    }
-  };
-  window.inetRequestOwnerPasswordReset = async () => {
-    if (busy) return;
-    busy = true;
-    const button = el("ownerResetSendButton");
-    if (button) button.disabled = true;
-    try {
-      const panel = el("ownerPasswordResetPanel");
-      if (panel) panel.hidden = false;
-      say("Sending a secure reset code to the verified Owner email...");
-      const result = await authClient.emailOtp.requestPasswordReset({ email: OWNER_EMAIL });
-      if (result?.error) throw new Error(result.error.message || "Unable to send reset code.");
-      el("ownerResetOtpPanel").hidden = false;
-      say("Reset code sent. Check the Owner email inbox and spam folder.");
-    } catch (error62) {
-      say(error62.message || "Password reset request failed.");
-    } finally {
-      busy = false;
-      if (button) button.disabled = false;
-    }
-  };
-  window.inetCompleteOwnerPasswordReset = async () => {
-    if (busy) return;
-    busy = true;
-    const button = el("ownerResetConfirmButton");
-    if (button) button.disabled = true;
-    try {
-      const otp = String(el("ownerResetOtp").value || "").trim();
-      const password = String(el("ownerResetPassword").value || "");
-      const confirm = String(el("ownerResetPasswordConfirm").value || "");
-      if (!/^\d{6}$/.test(otp)) throw new Error("Enter the 6-digit reset code from your email.");
-      if (password.length < 10 || password.length > 128) throw new Error("New password must be 10 to 128 characters.");
-      if (password !== confirm) throw new Error("Passwords do not match.");
-      say("Verifying code and updating Owner password...");
-      const result = await authClient.emailOtp.resetPassword({ email: OWNER_EMAIL, otp, password });
-      if (result?.error) throw new Error(result.error.message || "Password reset failed.");
-      el("ownerResetOtp").value = "";
-      el("ownerResetPassword").value = "";
-      el("ownerResetPasswordConfirm").value = "";
-      el("ownerPasswordResetPanel").hidden = true;
-      el("ownerResetOtpPanel").hidden = true;
-      say("Password updated successfully. Sign in using your new password.");
-    } catch (error62) {
-      say(error62.message || "Password reset failed.");
-    } finally {
-      busy = false;
-      if (button) button.disabled = false;
     }
   };
   window.inetAdminSignOut = async () => {
@@ -28315,7 +28300,6 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
   };
   async function restoreAdminSession() {
-    if (new URLSearchParams(window.location.search).get("customer") === "1") return;
     try {
       const session = await authClient.getSession();
       if (session.data?.session?.token) {
