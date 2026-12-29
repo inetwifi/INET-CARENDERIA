@@ -28022,6 +28022,14 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return data;
   }
   function setAdminPortal(user) {
+    if (new URLSearchParams(window.location.search).get("customer") === "1") {
+      adminIdentity = null;
+      const customerRole = el("role");
+      if (customerRole) { customerRole.value = "Customer"; customerRole.disabled = true; customerRole.dispatchEvent(new Event("change")); }
+      const customerModal = el("adminAuthModal");
+      if (customerModal) { customerModal.hidden = true; customerModal.style.display = "none"; }
+      return;
+    }
     adminIdentity = user;
     document.documentElement.classList.remove("portal-auth-gate", "portal-admin-entry");
     const role2 = el("role");
@@ -28298,6 +28306,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
   };
   async function restoreAdminSession() {
+    if (new URLSearchParams(window.location.search).get("customer") === "1") return;
     try {
       const session = await authClient.getSession();
       if (session.data?.session?.token) {
