@@ -6,20 +6,36 @@ begin;
 -- Staff accounts are separate from Owner/Admin identity; POS and stock requests preserve Staff attribution.
 alter table public.stock_requests alter column staff_id drop not null;
 alter table public.stock_requests add column if not exists staff_account_id uuid references public.staff_accounts(id);
-alter table public.stock_requests add constraint stock_request_staff_exactly_one check ((staff_id is not null)::int + (staff_account_id is not null)::int = 1);
 alter table public.sales alter column cashier_id drop not null;
 alter table public.sales add column if not exists cashier_staff_id uuid references public.staff_accounts(id);
 alter table public.sales add column if not exists idempotency_key text;
 create unique index if not exists sales_idempotency_key_uq on public.sales(idempotency_key) where idempotency_key is not null;
-alter table public.sales add constraint sales_cashier_exactly_one check ((cashier_id is not null)::int + (cashier_staff_id is not null)::int = 1);
+
+-- Constraint creation is guarded so a reviewed migration can be safely retried.
+do $
+begin
+  if not exists (select 1 from pg_constraint where conname='stock_request_staff_exactly_one' and conrelid='public.stock_requests'::regclass) then
+    alter table public.stock_requests add constraint stock_request_staff_exactly_one
+      check ((staff_id is not null)::int + (staff_account_id is not null)::int = 1);
+  end if;
+  if not exists (select 1 from pg_constraint where conname='sales_cashier_exactly_one' and conrelid='public.sales'::regclass) then
+    alter table public.sales add constraint sales_cashier_exactly_one
+      check ((cashier_id is not null)::int + (cashier_staff_id is not null)::int = 1);
+  end if;
+end $;
 
 -- Identity mapping is separate from operational/business data.
 alter table public.app_users add column if not exists auth_subject text;
 alter table public.app_users add column if not exists username_normalized text;
 alter table public.app_users add column if not exists phone_verified_at timestamptz;
 alter table public.app_users drop constraint if exists app_users_role_check;
-alter table public.app_users add constraint app_users_role_check
-  check (role in ('owner','admin','staff'));
+do $
+begin
+  if not exists (select 1 from pg_constraint where conname='app_users_role_check' and conrelid='public.app_users'::regclass) then
+    alter table public.app_users add constraint app_users_role_check
+      check (role in ('owner','admin','staff'));
+  end if;
+end $;
 create unique index if not exists app_users_auth_subject_uq
   on public.app_users(auth_subject) where auth_subject is not null;
 create unique index if not exists app_users_username_uq
