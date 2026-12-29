@@ -26,11 +26,17 @@ end $posv3$;
 
 -- Identity mapping is separate from operational/business data.
 alter table public.app_users add column if not exists auth_subject text;
--- Preserve existing Owner/Admin identity: map only exact IDs already present in Neon Auth.
-update public.app_users a
-   set auth_subject = a.id::text
- where a.auth_subject is null
-   and exists (select 1 from neon_auth."user" u where u.id::text = a.id::text);
+-- Preserve existing Owner/Admin identity when this migration runs inside Neon Auth.
+-- Local PostgreSQL test databases do not contain the neon_auth schema.
+do $
+begin
+  if to_regclass('neon_auth."user"') is not null then
+    execute 'update public.app_users a
+                set auth_subject = a.id::text
+              where a.auth_subject is null
+                and exists (select 1 from neon_auth."user" u where u.id::text = a.id::text)';
+  end if;
+end $;
 alter table public.app_users add column if not exists username_normalized text;
 alter table public.app_users add column if not exists phone_verified_at timestamptz;
 alter table public.app_users drop constraint if exists app_users_role_check;
