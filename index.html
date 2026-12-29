@@ -643,11 +643,24 @@ body.customer-mode #store .welcome{margin-top:0!important}
 .inet-login-food{height:92px;margin:10px auto 0;width:min(90%,310px);border-radius:50% 50% 18px 18px;background:radial-gradient(ellipse at center,#fff 0 53%,#d7d8c9 54% 60%,transparent 61%);display:flex;align-items:center;justify-content:center;gap:9px;font-size:38px;filter:drop-shadow(0 5px 3px #001b0d66)}
 @media(max-height:700px){.inet-login-phone{min-height:0;padding:14px 14px 8px}.inet-login-brand{padding:4px 4px 10px}.inet-login-mark{width:58px;height:58px;font-size:34px;margin-bottom:7px}.inet-login-brand h1{font-size:22px}.inet-login-brand p{margin-top:4px}.inet-login-tab{min-height:50px}.inet-login-input{height:48px!important}.inet-login-submit{min-height:52px;margin-top:12px}.inet-login-food{height:58px;font-size:27px}}
 </style>
+<style id="inet-staff-login-design">
+.inet-staff-gate{background:radial-gradient(circle at 50% 15%,#08783a,#034522 72%,#022d17)!important}
+.inet-staff-phone{width:min(100%,440px);max-height:calc(100dvh - 28px);overflow-y:auto;border:5px solid #101510;border-radius:30px;background:linear-gradient(160deg,#087638,#034421 72%);box-shadow:0 0 0 2px #b9c3b9,0 16px 42px #0008;padding:18px 14px 14px}
+.inet-staff-phone .inet-login-brand{padding:4px 4px 12px}
+.inet-staff-phone .inet-login-mark{width:62px;height:62px;font-size:35px;margin-bottom:7px}
+.inet-staff-phone .inet-login-brand h1{font-size:23px}
+.inet-staff-phone .inet-login-brand p{font-size:13px;margin-top:5px}
+.inet-staff-card{background:#fffdf5;border-radius:22px;padding:14px;color:#17251c;box-shadow:0 8px 22px #001b0d55}
+.inet-staff-card .field{width:100%!important;min-height:48px;border:2px solid #d5ddd5!important;border-radius:12px!important;background:#fff!important;color:#17251c!important;padding:10px!important}
+.inet-staff-card label{display:block;font-size:13px;font-weight:750;color:#17291d;margin:8px 2px 4px}
+.inet-staff-card button:not(.light){background:linear-gradient(180deg,#079536,#005b25);border-radius:12px;font-weight:850}
+</style>
 </head>
 <body>
 <header><button id="menuToggle" type="button" aria-label="Open menu" onclick="toggleSideMenu()">☰</button><div class="brand"><div class="logo">🏪</div><div><b>INET CARENDERIA</b><small>Karinderya Management</small></div></div><div class="headright"><span>🔔</span><input id="staffIdentity" class="field staff-only" style="display:none;width:92px" placeholder="Staff name"><button id="dutyToggle" class="staff-only" style="display:none;padding:7px 8px;font-size:10px" onclick="toggleDuty()">Start Duty</button><button id="openAdminLogin" class="light" type="button" onclick="inetOpenAdminLogin()">Admin Login</button><button id="openStaffLogin" class="light" type="button" onclick="inetOpenStaffLogin()">Staff Login</button><select id="role" class="field" aria-label="Portal"><option>Customer</option></select></div></header>
-<section id="staffAuthModal" hidden style="position:fixed;inset:0;z-index:1000;background:#10251bcc;padding:18px;display:none;align-items:center;justify-content:center">
- <div style="width:min(100%,390px);background:#fff;border-radius:18px;padding:18px;color:#17251c;box-shadow:0 16px 50px #0005">
+<section id="staffAuthModal" hidden class="inet-staff-gate" style="position:fixed;inset:0;z-index:100100;background:#034522;padding:14px;display:none;align-items:center;justify-content:center;overflow-y:auto">
+ <div class="inet-staff-phone"><div class="inet-login-brand"><div class="inet-login-mark">🍴</div><h1>INET CARENDERIA POS</h1><p>Carinderia Management System</p></div><div class="inet-staff-card">
+  <button type="button" class="inet-login-tab" style="width:100%;margin-bottom:10px" onclick="inetChooseLogin('owner')">👑 Owner/Admin Login</button>
   <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;color:#07512e">Staff Login</h2><button class="light" type="button" onclick="inetCloseStaffLogin()">Close</button></div>
   <p id="staffAuthMessage" class="muted">Ilagay ang registered name at password.</p>
   <div id="staffPasswordStep">
@@ -681,7 +694,7 @@ body.customer-mode #store .welcome{margin-top:0!important}
    <button type="button" style="width:100%" onclick="inetStaffResetCredentials()">Save New Credentials</button>
   </div>
   <small style="display:block;margin-top:12px;color:#68766d">Ang setup/reset code ay ibinibigay lamang ng Admin/Owner at isang beses lang magagamit.</small>
- </div>
+ </div></div>
 </section>
 <section id="adminAuthModal" hidden class="inet-login-gate">
  <div class="inet-login-phone">
@@ -1239,7 +1252,7 @@ function renderAll(){renderDash();renderStocks();renderOrders();renderCustomerOr
 /* Installable offline shell. The first successful visit caches the app shell. */
 if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('Offline shell registration failed',e)));}
 
-</script><script>window.INET_API_BASE_URL="https://inet-carenderia-api-nd2o.onrender.com";</script><script src="./staff-auth-client.js?v=13"></script><script src="./admin-auth-client.bundle.js?v=13"></script><script>/* DETERMINISTIC PORTAL ROUTER: never swap Admin and Staff login dialogs. URLs do not grant a role. */(()=>{const q=new URLSearchParams(location.search);const isAdmin=q.get("admin")==="1";const isStaff=!isAdmin&&q.get("staff")==="1";const admin=document.getElementById("adminAuthModal");const staff=document.getElementById("staffAuthModal");const role=document.getElementById("role");if(role){role.value="Customer";role.disabled=false;applyRoleView();}if(!isAdmin&&!isStaff){if(role){role.value="Customer";applyRoleView();}return;}document.documentElement.classList.remove("portal-admin-entry","portal-staff-entry");document.documentElement.classList.add("portal-auth-gate",isAdmin?"portal-admin-entry":"portal-staff-entry");if(staff){staff.hidden=true;staff.style.display="none";}if(admin){admin.hidden=true;admin.style.display="none";}const target=isAdmin?admin:staff;const open=isAdmin?window.inetOpenAdminLogin:window.inetOpenStaffLogin;if(target){target.hidden=false;target.style.display="flex";}if(typeof open==="function")open();})();</script><script>
+</script><script>window.INET_API_BASE_URL="https://inet-carenderia-api-nd2o.onrender.com";</script><script src="./staff-auth-client.js?v=14"></script><script src="./admin-auth-client.bundle.js?v=14"></script><script>/* DETERMINISTIC PORTAL ROUTER: never swap Admin and Staff login dialogs. URLs do not grant a role. */(()=>{const q=new URLSearchParams(location.search);const isAdmin=q.get("admin")==="1";const isStaff=!isAdmin&&q.get("staff")==="1";const admin=document.getElementById("adminAuthModal");const staff=document.getElementById("staffAuthModal");const role=document.getElementById("role");if(role){role.value="Customer";role.disabled=false;applyRoleView();}if(!isAdmin&&!isStaff){if(role){role.value="Customer";applyRoleView();}return;}document.documentElement.classList.remove("portal-admin-entry","portal-staff-entry");document.documentElement.classList.add("portal-auth-gate",isAdmin?"portal-admin-entry":"portal-staff-entry");if(staff){staff.hidden=true;staff.style.display="none";}if(admin){admin.hidden=true;admin.style.display="none";}const target=isAdmin?admin:staff;const open=isAdmin?window.inetOpenAdminLogin:window.inetOpenStaffLogin;if(target){target.hidden=false;target.style.display="flex";}if(typeof open==="function")open();})();</script><script>
 window.inetChooseLogin=function(which){
  const owner=document.getElementById("ownerLoginTab"),staff=document.getElementById("staffLoginTab");
  if(which==="staff"){
