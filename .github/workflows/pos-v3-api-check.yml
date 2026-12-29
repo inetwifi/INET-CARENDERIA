@@ -1,0 +1,40 @@
+name: INET CARENDERIA V3 API checks
+
+on:
+  push:
+    branches:
+      - work/pos-v3-program
+    paths:
+      - "backend/**"
+      - ".github/workflows/pos-v3-api-check.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "backend/**"
+      - ".github/workflows/pos-v3-api-check.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm install --ignore-scripts
+      - name: Validate JavaScript syntax
+        run: |
+          node --check backend/server.mjs
+          node --check backend/staff-auth-router.mjs
+      - name: Confirm required API safeguards exist
+        run: |
+          grep -q 'jwtVerify' backend/server.mjs
+          grep -q 'requireAdmin' backend/server.mjs
+          grep -q 'Origin not allowed' backend/server.mjs
+          grep -q 'express.json({ limit: "256kb"' backend/server.mjs
