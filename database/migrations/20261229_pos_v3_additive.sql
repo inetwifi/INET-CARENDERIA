@@ -3,7 +3,10 @@
 -- Never run against production until backup + restore verification is complete.
 begin;
 
--- Staff accounts are separate from Owner/Admin identity; POS records the actual Staff cashier.
+-- Staff accounts are separate from Owner/Admin identity; POS and stock requests preserve Staff attribution.
+alter table public.stock_requests alter column staff_id drop not null;
+alter table public.stock_requests add column if not exists staff_account_id uuid references public.staff_accounts(id);
+alter table public.stock_requests add constraint stock_request_staff_exactly_one check ((staff_id is not null)::int + (staff_account_id is not null)::int = 1);
 alter table public.sales alter column cashier_id drop not null;
 alter table public.sales add column if not exists cashier_staff_id uuid references public.staff_accounts(id);
 alter table public.sales add column if not exists idempotency_key text;
