@@ -79,9 +79,13 @@ const requireAdmin = (req, res, next) => authenticate(req, res, () => {
   if (!["owner", "admin"].includes(req.auth.role)) return res.status(403).json({ error: "Owner/Admin access required." });
   next();
 });
-const requireOwner = (req, res, next) => authenticate(req, res, () => {
+const requireOwner = (req, res, next) => authenticate(req, res, async () => {
   if (req.auth.role !== "owner") return res.status(403).json({ error: "Owner access required." });
-  next();
+  try {
+    const pinSession = req.get("x-admin-pin-session") || "";
+    if (!(await verifyAdminPinSession(pool, req.auth.userId, pinSession))) return res.status(403).json({ error: "Verified Owner PIN session required." });
+    next();
+  } catch (error) { next(error); }
 });
 
 app.get("/health", async (_req, res) => {
