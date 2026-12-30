@@ -45,6 +45,10 @@ jobs:
           grep -Fq '/^\\d{6}$/' backend/admin-pin-router.mjs
           grep -q 'admin_pin_sessions' backend/admin-pin-router.mjs
           grep -q 'requireAdmin' backend/server.mjs
+          grep -q 'staff/stock-requests' backend/business-router.mjs
+          grep -q 'admin/stock-requests/:id/review' backend/business-router.mjs
+          grep -q 'Insufficient stock' backend/business-router.mjs
+          grep -q 'staff_transfer' backend/business-router.mjs
           grep -q 'Origin not allowed' backend/server.mjs
           grep -q 'express.json({ limit: "256kb"' backend/server.mjs
 
