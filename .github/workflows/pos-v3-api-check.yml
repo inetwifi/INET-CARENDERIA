@@ -107,6 +107,15 @@ jobs:
           insert into public.sales(id,transaction_no,cashier_id,total,cash_received,change_due)
           values ('30000000-0000-4000-8000-000000000001','LEGACY-CI-001','10000000-0000-4000-8000-000000000002',100,120,20);
           SQL
+          # Reproduce the inspected production request_no shape: plain bigint plus an existing sequence,
+          # rather than the IDENTITY column used by the clean schema baseline.
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          alter table public.stock_requests alter column request_no drop identity;
+          create sequence public.stock_requests_request_no_seq;
+          select setval('public.stock_requests_request_no_seq'::regclass,
+            coalesce((select max(request_no) from public.stock_requests),1),
+            exists(select 1 from public.stock_requests));
+          SQL
           psql -v ON_ERROR_STOP=1 -f database/migrations/20261229_pos_v3_additive.sql
           # Confirm pre-existing rows and attribution survive the migration unchanged.
           psql -v ON_ERROR_STOP=1 -c "select 1/CASE WHEN (select count(*) from public.stock_requests where id='20000000-0000-4000-8000-000000000001' and staff_id='10000000-0000-4000-8000-000000000002' and staff_account_id is null and notes='preserve legacy request')=1 THEN 1 ELSE 0 END"
