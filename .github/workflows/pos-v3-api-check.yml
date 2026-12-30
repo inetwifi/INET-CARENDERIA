@@ -54,6 +54,7 @@ jobs:
           grep -q 'Insufficient stock' backend/business-router.mjs
           grep -q 'staff_transfer' backend/business-router.mjs
           grep -q 'Origin not allowed' backend/server.mjs
+          grep -Fq 'Authorization,Content-Type,Idempotency-Key,X-Admin-PIN-Session' backend/server.mjs
           grep -q 'express.json({ limit: "256kb"' backend/server.mjs
 
   migration-test:
