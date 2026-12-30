@@ -28106,7 +28106,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     if (busy) return;
     const pin = String(el("adminPinInput").value || "");
     const message = el("adminPinMessage");
-    if (!/^\\d{6}$/.test(pin)) {
+    if (!/^\d{6}$/.test(pin)) {
       message.textContent = "Enter exactly six digits.";
       return;
     }
