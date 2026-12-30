@@ -28425,7 +28425,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
             }
           });
           actions.append(review, reject);
-        } else if (request.status === "approved" && !items.some((item) => item.transferred)) {
+        } else if (request.status === "approved" && items.some((item) => Number(item.acceptedQuantity) > 0 && !item.transferred)) {
           const transfer = adminOrderNode("button", "Transfer accepted stock");
           transfer.type = "button";
           transfer.addEventListener("click", async () => {
@@ -28442,7 +28442,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
           });
           actions.append(transfer);
         } else {
-          actions.append(adminOrderNode("span", items.length && items.every((item) => item.transferred) ? "Transfer completed \xB7 Main Inventory updated" : "No further action \xB7 " + request.status, "status"));
+          actions.append(adminOrderNode("span", request.status === "approved" && !items.some((item) => Number(item.acceptedQuantity) > 0) ? "Approved \xB7 No stock quantity accepted" : items.some((item) => Number(item.acceptedQuantity) > 0) && items.filter((item) => Number(item.acceptedQuantity) > 0).every((item) => item.transferred) ? "Transfer completed \xB7 Main Inventory updated" : "No further action \xB7 " + request.status, "status"));
         }
         card.append(actions);
         root.append(card);
