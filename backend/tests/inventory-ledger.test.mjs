@@ -468,10 +468,11 @@ function setupPublicCheckout({ failAt = null, existingOrder = false, menuCount =
       const normalized = String(sql).replace(/\\s+/g, " ").trim();
       calls.push({ sql: normalized, params });
       if (failAt && normalized.startsWith(failAt)) throw new Error("simulated database failure");
-      if (normalized.startsWith("select id,order_no,status,payment_status,total from customer_orders where idempotency_key="))
+      if (normalized.startsWith("select id,order_no,status,payment_status,total from customer_orders where idempotency_key=")) {
         if (existingOrder) return { rowCount: 1, rows: [{ id: publicOrderId, order_no: "ORD-EXISTING", status: "pending", payment_status: "unpaid", total: "100.00" }] };
         idempotencyLookups += 1;
         return conflictInsert && idempotencyLookups > 1 ? { rowCount: 1, rows: [{ id: publicOrderId, order_no: "ORD-EXISTING", status: "pending", payment_status: "unpaid", total: "100.00" }] } : { rowCount: 0, rows: [] };
+      }
       if (normalized.startsWith("select id,name,selling_price from menu_items"))
         return { rowCount: menuCount, rows: menuCount ? [{ id: publicMenuItemId, name: "Pancit", selling_price: "50.00" }] : [] };
       if (normalized.startsWith("insert into customer_orders("))
