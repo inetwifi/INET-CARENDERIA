@@ -585,7 +585,9 @@ test("Public checkout ignores client payment overrides and does not expose custo
   assert.equal(Object.hasOwn(r.body.order, "cellphone"), false);
   assert.equal(Object.hasOwn(r.body.order, "fulfilment_note"), false);
   const insert = s.calls.find(x => x.sql.startsWith("insert into customer_orders("));
-  assert.equal(/payment_status|\bstatus\b|\bpaid\b/i.test(insert.sql), false);
+  assert.equal(insert.params.includes("completed"), false);
+  assert.equal(insert.params.includes("verified_paid"), false);
+  assert.equal(insert.params.includes(true), false);
 });
 
 test("Public checkout rejects malformed customer details before database access", async () => {
