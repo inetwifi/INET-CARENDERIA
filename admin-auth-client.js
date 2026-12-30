@@ -254,7 +254,7 @@ window.inetAdminLoadStockRequests=async()=>{
       const inputs=[];
       for(const item of items){
         const line=adminOrderNode("div",undefined,"formgrid");
-        line.append(adminOrderNode("div",item.name+" · Requested: "+item.quantity+" "+(item.unit||"unit")));
+        line.append(adminOrderNode("div",item.name+" · Requested: "+item.quantity+" "+(item.unit||"unit")+(item.acceptedQuantity!=null?" · Accepted: "+item.acceptedQuantity:"")+(item.transferred?" · TRANSFERRED":"")));
         const qtyInput=adminOrderNode("input");qtyInput.type="number";qtyInput.min="0";qtyInput.max=String(item.quantity);qtyInput.step="0.001";qtyInput.value=String(item.quantity);qtyInput.setAttribute("aria-label","Accepted quantity for "+item.name);
         const reasonInput=adminOrderNode("input");reasonInput.type="text";reasonInput.maxLength=300;reasonInput.placeholder="Reason for adjustment (optional)";
         line.append(qtyInput,reasonInput);reviewed.append(line);inputs.push({item,qtyInput,reasonInput});
@@ -280,7 +280,7 @@ window.inetAdminLoadStockRequests=async()=>{
           catch(error){message.textContent=error.message||"Unable to reject request.";reject.disabled=false;}
         });
         actions.append(review,reject);
-      }else if(request.status==="approved"){
+      }else if(request.status==="approved" && !items.some(item=>item.transferred)){
         const transfer=adminOrderNode("button","Transfer accepted stock");transfer.type="button";
         transfer.addEventListener("click",async()=>{
           const reason=window.prompt("Transfer note (optional):","Admin-approved staff stock issue");if(reason===null)return;
@@ -290,7 +290,7 @@ window.inetAdminLoadStockRequests=async()=>{
         });
         actions.append(transfer);
       }else{
-        actions.append(adminOrderNode("span","No further action · "+request.status,"status"));
+        actions.append(adminOrderNode("span",items.length && items.every(item=>item.transferred)?"Transfer completed · Main Inventory updated":"No further action · "+request.status,"status"));
       }
       card.append(actions);root.append(card);
     }
