@@ -564,6 +564,16 @@ test("Public checkout resolves an idempotency insert conflict without duplicate 
   assert.equal(s.released(), true);
 });
 
+test("Public checkout rejects combined duplicate-item quantity above 99 before database access", async () => {
+  const s = setupPublicCheckout(), r = await submitPublicOrder(s.app, { items: [
+    { menuItemId: publicMenuItemId, quantity: 60 },
+    { menuItemId: publicMenuItemId, quantity: 40 }
+  ] });
+  assert.equal(r.status, 400);
+  assert.equal(s.calls.length, 0);
+  assert.equal(s.released(), false);
+});
+
 test("Public checkout rejects malformed customer details before database access", async () => {
   const s = setupPublicCheckout(), r = await submitPublicOrder(s.app, { cellphone: "bad-number" });
   assert.equal(r.status, 400);
