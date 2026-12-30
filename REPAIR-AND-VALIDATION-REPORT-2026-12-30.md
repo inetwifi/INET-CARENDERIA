@@ -13,7 +13,7 @@
 7. Removed hard-coded Neon Auth endpoint values from the Render Blueprint; owner-confirmed values are now required.
 
 ## Not yet verified / incomplete
-- GitHub Actions validation was queued; no passing result confirmed at report time.
+- GitHub Actions run #3 completed successfully: Node 22 setup, `npm install`, and `npm run check` all passed. This confirms syntax validation only; it is not an end-to-end or production test.
 - Staff purchase-order UI is not yet integrated with the new API.
 - Customer orders remain local to the browser/device.
 - Offline outbox has no complete API sync processor.
