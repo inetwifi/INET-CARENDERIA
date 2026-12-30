@@ -1,7 +1,7 @@
 import express from "express";
 import { Pool } from "pg";
 import { createRemoteJWKSet, jwtVerify } from "jose";
-import rateLimit from "express-rate-limit";
+import { rateLimit } from "express-rate-limit";
 import { createStaffAuthRouter } from "./staff-auth-router.mjs";
 import { createStaffPurchaseRouter } from "./staff-purchase-router.mjs";
 
