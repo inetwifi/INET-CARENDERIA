@@ -146,6 +146,7 @@ function setAdminPortal(user) {
   const modal=el("adminAuthModal"); if(modal){modal.style.display="none";modal.hidden=true;}
   say("Verified Admin access granted.");
   loadStaffAccounts().catch(e=>staffSay(e.message));
+  window.inetAdminLoadCustomerOrders?.();
 }
 function clearAdminPortal() {
   adminIdentity=null;
@@ -229,6 +230,63 @@ window.inetAdminCreateStaff=async()=>{
     await loadStaffAccounts();
     showOneTimeCode("ONE-TIME SETUP CODE for "+result.staff.registered_name+". It expires in 30 minutes.",result.oneTimeSetupCode);
   }catch(e){staffSay(e.message);}
+};
+
+
+function adminOrderText(value){return value==null?"":String(value);}
+function adminOrderNode(tag,value,className){const n=document.createElement(tag);if(value!==undefined)n.textContent=adminOrderText(value);if(className)n.className=className;return n;}
+window.inetAdminLoadCustomerOrders=async()=>{
+  const root=el("customerOrdersList"),message=el("adminCustomerOrdersMessage");
+  if(!root||!message)return;
+  root.replaceChildren();message.textContent="Loading secure server orders...";
+  try{
+    const data=await api("/admin/orders");
+    const orders=Array.isArray(data.orders)?data.orders:[];
+    message.textContent=orders.length+" server order(s) · refreshed "+new Date().toLocaleString();
+    if(!orders.length){root.append(adminOrderNode("div","No online customer orders found.","empty"));return;}
+    for(const order of orders){
+      const card=adminOrderNode("div",undefined,"panel");
+      const head=adminOrderNode("div",undefined,"panelhead");
+      const title=adminOrderNode("b",order.order_no||"Customer order");
+      const status=adminOrderNode("span",adminOrderText(order.status||"pending")+" · "+adminOrderText(order.payment_status||"unpaid"),"status");
+      head.append(title,status);card.append(head);
+      const details=adminOrderNode("div",undefined,"muted");
+      details.append(adminOrderNode("div","Customer: "+adminOrderText(order.customer_name)));
+      details.append(adminOrderNode("div","Phone: "+adminOrderText(order.phone)));
+      details.append(adminOrderNode("div","Fulfilment: "+adminOrderText(order.fulfilment_note)));
+      details.append(adminOrderNode("div","Total: ₱"+Number(order.total||0).toFixed(2)));
+      details.append(adminOrderNode("div","Placed: "+(order.created_at?new Date(order.created_at).toLocaleString():"—")));
+      card.append(details);
+      const items=adminOrderNode("div",undefined,"muted");
+      const lines=Array.isArray(order.items)?order.items:[];
+      for(const line of lines)items.append(adminOrderNode("div",adminOrderText(line.quantity)+" × "+adminOrderText(line.name)+" · ₱"+Number(line.lineTotal||0).toFixed(2)));
+      card.append(items);
+      const actions=adminOrderNode("div",undefined,"formactions");
+      for(const nextStatus of ["accepted","preparing","ready","completed","cancelled"]){
+        const button=adminOrderNode("button",nextStatus);button.type="button";button.className=nextStatus==="cancelled"?"mini danger":"mini light";
+        button.disabled=String(order.status||"").toLowerCase()===nextStatus;
+        button.addEventListener("click",async()=>{
+          button.disabled=true;
+          try{await api("/admin/orders/"+encodeURIComponent(order.id)+"/status","PATCH",{status:nextStatus});await window.inetAdminLoadCustomerOrders();}
+          catch(error){message.textContent=error.message||"Unable to update order status.";button.disabled=false;}
+        });
+        actions.append(button);
+      }
+      if(String(order.payment_status||"").toLowerCase()==="unpaid"){
+        const paid=adminOrderNode("button","Verify payment");paid.type="button";paid.className="mini";
+        paid.addEventListener("click",async()=>{
+          const reference=window.prompt("Enter the independently checked payment reference (e.g. transaction/reference number):");
+          if(reference===null)return;
+          if(reference.trim().length<3){message.textContent="A valid independent payment reference is required.";return;}
+          paid.disabled=true;
+          try{await api("/admin/orders/"+encodeURIComponent(order.id)+"/verify-payment","POST",{verificationReference:reference.trim()});await window.inetAdminLoadCustomerOrders();}
+          catch(error){message.textContent=error.message||"Payment verification failed.";paid.disabled=false;}
+        });
+        actions.append(paid);
+      }
+      card.append(actions);root.append(card);
+    }
+  }catch(error){message.textContent=error.message||"Unable to load online orders. Confirm Admin PIN session and API availability.";}
 };
 
 const OWNER_EMAIL = "inetwifisantillan@gmail.com";
