@@ -454,3 +454,103 @@ test("Payment cannot be verified twice or when no unpaid order is returned", asy
   assert.equal(s.calls.some(x => x.sql.startsWith("insert into activity_logs(")), false);
   assert.equal(s.released(), true);
 });
+
+
+const publicMenuItemId = "77777777-7777-4777-8777-777777777777";
+const publicOrderId = "88888888-8888-4888-8888-888888888888";
+
+function setupPublicCheckout({ failAt = null, existingOrder = false, menuCount = 1 } = {}) {
+  const calls = [];
+  let released = false;
+  const client = {
+    async query(sql, params = []) {
+      const normalized = String(sql).replace(/\\s+/g, " ").trim();
+      calls.push({ sql: normalized, params });
+      if (failAt && normalized.startsWith(failAt)) throw new Error("simulated database failure");
+      if (normalized.startsWith("select id,order_no,status,payment_status,total from customer_orders where idempotency_key="))
+        return existingOrder ? { rowCount: 1, rows: [{ id: publicOrderId, order_no: "ORD-EXISTING", status: "pending", payment_status: "unpaid", total: "100.00" }] } : { rowCount: 0, rows: [] };
+      if (normalized.startsWith("select id,name,selling_price from menu_items"))
+        return { rowCount: menuCount, rows: menuCount ? [{ id: publicMenuItemId, name: "Pancit", selling_price: "50.00" }] : [] };
+      if (normalized.startsWith("insert into customer_orders("))
+        return { rowCount: 1, rows: [{ id: publicOrderId, order_no: "ORD-CHECKOUT-001", status: "pending", payment_status: "unpaid", total: "100.00", created_at: "2026-12-30T00:00:00Z" }] };
+      return { rowCount: 1, rows: [] };
+    },
+    release() { released = true; }
+  };
+  const app = express();
+  app.use(express.json());
+  app.use(createBusinessRouter({
+    pool: { connect: async () => client },
+    authenticate: (_req, _res, next) => next(),
+    requireAdmin: (_req, _res, next) => next(),
+    requireOwner: (_req, _res, next) => next()
+  }));
+  app.use((error, _req, res, _next) => res.status(500).json({ error: error.message }));
+  return { app, calls, released: () => released };
+}
+
+async function submitPublicOrder(app, body = {}) {
+  const server = app.listen(0);
+  try {
+    const response = await fetch(`http://127.0.0.1:${server.address().port}/public/orders`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "idempotency-key": "checkout-idempotency-001" },
+      body: JSON.stringify({
+        customerName: "Test Customer", cellphone: "09171234567", fulfilmentNote: "Pick up at store",
+        items: [{ menuItemId: publicMenuItemId, quantity: 2, unitPrice: 0, total: 0 }],
+        ...body
+      })
+    });
+    return { status: response.status, body: await response.json() };
+  } finally {
+    await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+  }
+}
+
+test("Public checkout uses database prices and creates an unpaid order", async () => {
+  const s = setupPublicCheckout(), r = await submitPublicOrder(s.app);
+  assert.equal(r.status, 201);
+  assert.equal(r.body.order.total, "100.00");
+  assert.equal(r.body.order.payment_status, "unpaid");
+  const insert = s.calls.find(x => x.sql.startsWith("insert into customer_orders("));
+  assert.equal(insert.params[4], "100.00");
+  const line = s.calls.find(x => x.sql.startsWith("insert into customer_order_items("));
+  assert.equal(line.params[4], "50.00");
+  assert.equal(line.params[5], "100.00");
+  assert.equal(s.calls.filter(x => x.sql === "commit").length, 1);
+  assert.equal(s.released(), true);
+});
+
+test("Public checkout returns existing order for a repeated idempotency key", async () => {
+  const s = setupPublicCheckout({ existingOrder: true }), r = await submitPublicOrder(s.app);
+  assert.equal(r.status, 200);
+  assert.equal(r.body.duplicate, true);
+  assert.equal(r.body.order.payment_status, "unpaid");
+  assert.equal(s.calls.some(x => x.sql.startsWith("insert into customer_orders(")), false);
+  assert.equal(s.calls.filter(x => x.sql === "commit").length, 1);
+  assert.equal(s.released(), true);
+});
+
+test("Public checkout rejects unavailable menu items without creating an order", async () => {
+  const s = setupPublicCheckout({ menuCount: 0 }), r = await submitPublicOrder(s.app);
+  assert.equal(r.status, 409);
+  assert.equal(s.calls.filter(x => x.sql === "rollback").length, 1);
+  assert.equal(s.calls.some(x => x.sql.startsWith("insert into customer_orders(")), false);
+  assert.equal(s.released(), true);
+});
+
+test("Public checkout item insert failure rolls back the order header", async () => {
+  const s = setupPublicCheckout({ failAt: "insert into customer_order_items(" }), r = await submitPublicOrder(s.app);
+  assert.equal(r.status, 500);
+  assert.equal(s.calls.filter(x => x.sql === "rollback").length, 1);
+  assert.equal(s.calls.filter(x => x.sql === "commit").length, 0);
+  assert.ok(s.calls.some(x => x.sql.startsWith("insert into customer_orders(")));
+  assert.equal(s.released(), true);
+});
+
+test("Public checkout rejects malformed customer details before database access", async () => {
+  const s = setupPublicCheckout(), r = await submitPublicOrder(s.app, { cellphone: "bad-number" });
+  assert.equal(r.status, 400);
+  assert.equal(s.calls.length, 0);
+  assert.equal(s.released(), false);
+});
