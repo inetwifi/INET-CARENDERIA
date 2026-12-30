@@ -38,6 +38,8 @@ jobs:
           node --check backend/admin-pin-router.mjs
           node --check backend/admin-pin-recovery-router.mjs
           node --check backend/business-router.mjs
+          node --check backend/inventory-ledger.mjs
+          cd backend && npm test
       - name: Confirm required API safeguards exist
         run: |
           grep -q 'jwtVerify' backend/server.mjs
