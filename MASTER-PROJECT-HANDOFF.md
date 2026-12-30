@@ -264,3 +264,39 @@ The user previously accepted this direction: **private GitHub repository + Rende
 
 ### One-paste instruction for tomorrow
 `CONTINUE INET CARENDERIA FROM THE END-OF-SESSION RESUME CHECKPOINT IN MASTER-PROJECT-HANDOFF.md. First inspect the latest GitHub main branch and Render service state. The selected hosting direction is private GitHub repo + Render app server + separate PostgreSQL. Do not use Floot, do not restart from zero, do not redesign the approved dashboard, and do not claim authentication/recovery is implemented. The latest completed work is the verified AUTH-RECOVERY-IMPLEMENTATION.md blueprint. Continue by inspecting/connecting the repo to Render, then build the secure backend and server-enforced Owner/Admin/Staff authentication. Preserve all products, inventory, sales, income, expenses, orders, photos, and history; credential/PIN resets must never alter business data.`
+
+## 13. Master cleanup and V3 review checkpoint (2026-12-30)
+
+**Review branch:** `cleanup/master-conflict-audit`  
+**Production/live branch:** `main` (unchanged; do not assume this review branch is deployed)
+
+The review branch carries the existing V3 work from `work/pos-v3-program` plus the following cleanup corrections:
+- Corrected the Owner password-reset six-digit OTP validator in `admin-auth-client.js`.
+- Regenerated and verified `admin-auth-client.bundle.js` from the corrected source.
+- Fixed the inline-script extraction expression in the authentication syntax workflow.
+- Enabled the V3 API and authentication checks to run on the cleanup review branch.
+- Retained the V3 additive PostgreSQL migration and backend API foundation.
+- Removed the obsolete `neon-function/` legacy implementation from the V3 candidate branch; the active Neon function source remains under `neon/functions/api/`.
+
+**Checks completed successfully on the review branch:**
+- Node syntax checks for backend and auth client files.
+- Inline JavaScript extraction and syntax checks from `index.html`.
+- Neon Function syntax and regenerated bundle build.
+- Anonymous API smoke checks: health, Admin staff route, `/auth/me`, and Owner bootstrap.
+- Clean PostgreSQL baseline + Staff Auth migration + POS V3 additive migration, including a second run of the additive migration to check retry safety.
+
+Workflow runs:
+- Authentication/bundle checks: https://github.com/inetwifi/INET-CARENDERIA/actions/runs/52699683030
+- V3 API and migration checks: https://github.com/inetwifi/INET-CARENDERIA/actions/runs/52699682977
+
+**Do not mistake these checks for production readiness.** The PostgreSQL migration test used a disposable CI database, not the live Neon database. The Render service deployment and environment variables have not been verified by this checkpoint. The review branch has not been merged into `main` and the GitHub Pages live site has not been switched.
+
+**Known work still required before production:**
+- Owner/Admin separate PIN challenge is not yet implemented in the current Owner login flow.
+- Finish and integrate remaining Staff stock-request, Staff menu, inventory/request review-transfer, and sync API workflows.
+- Connect the existing frontend business screens to the secured API without exposing database credentials.
+- Complete server-side role authorization for every protected business operation and test cross-role access.
+- Verify Neon grants/RLS, backup and restore on a separate target, and real device workflows.
+- Inspect Render service settings and deploy only after the Owner approves the target and cutover.
+
+No business records or production database rows were deleted or reset during this cleanup.
