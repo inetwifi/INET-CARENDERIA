@@ -24,7 +24,7 @@ export function createStaffPurchaseRouter({ pool, requireAdmin }) {
   router.get("/staff/master-items", requireStaff, async (req, res, next) => {
     try {
       const q = await pool.query(
-        "select id,name,variant_label,unit,cost_price from public.inventory_items order by name asc"
+        "select id,name,variant_label,unit from public.inventory_items order by name asc"
       );
       res.json({ items: q.rows });
     } catch (error) { next(error); }
@@ -189,6 +189,8 @@ export function createStaffPurchaseRouter({ pool, requireAdmin }) {
 
   router.post("/admin/purchases/:purchaseId/receive", requireAdmin, async (req, res, next) => {
     const input = Array.isArray(req.body?.lines) ? req.body.lines : [];
+    const idempotencyKey = clean(req.body?.idempotencyKey);
+    if (idempotencyKey.length < 12 || idempotencyKey.length > 160) return res.status(400).json({ error: "A valid receipt idempotencyKey is required." });
     if (!input.length || input.length > 200) return res.status(400).json({ error: "1–200 receipt lines are required." });
     const client = await pool.connect();
     try {
@@ -199,6 +201,14 @@ export function createStaffPurchaseRouter({ pool, requireAdmin }) {
       );
       if (!purchaseQ.rowCount) { await client.query("rollback"); return res.status(404).json({ error: "Purchase record not found." }); }
       const purchase = purchaseQ.rows[0];
+      const batch = await client.query(
+        "insert into public.purchase_receipt_batches(purchase_id,idempotency_key,created_by) values($1,$2,$3) on conflict(purchase_id,idempotency_key) do nothing returning id",
+        [purchase.id, idempotencyKey, String(req.auth.userId)]
+      );
+      if (!batch.rowCount) {
+        await client.query("commit");
+        return res.status(200).json({ ok: true, duplicateSubmission: true, purchaseId: purchase.id, status: purchase.status });
+      }
       if (!["accepted","purchase_draft","partially_received"].includes(purchase.order_status)) {
         await client.query("rollback"); return res.status(409).json({ error: "Order is not eligible for receiving." });
       }
@@ -219,6 +229,11 @@ export function createStaffPurchaseRouter({ pool, requireAdmin }) {
         );
         if (!oi.rowCount) throw Object.assign(new Error("Receipt line does not belong to this purchase."), { status: 400 });
         const item = oi.rows[0];
+        const allowedQuantity = Number(item.approved_quantity ?? item.requested_quantity);
+        const remainingQuantity = Math.max(0, allowedQuantity - Number(item.actual_received_quantity || 0));
+        if (received > remainingQuantity + 0.0005) {
+          throw Object.assign(new Error("Received quantity exceeds the remaining approved/requested quantity."), { status: 400 });
+        }
         if (received === 0) continue;
         let targetId = null;
         let storedAction = action;
