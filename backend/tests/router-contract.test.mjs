@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import express from "express";
+import { readFileSync } from "node:fs";
 import { createStaffAuthRouter } from "../staff-auth-router.mjs";
 import { createStaffPurchaseRouter } from "../staff-purchase-router.mjs";
 
@@ -91,4 +92,14 @@ test("Staff purchase history response does not select master cost snapshot", asy
   } finally {
     await new Promise((resolve,reject)=>server.close(e=>e?reject(e):resolve()));
   }
+});
+
+test("Admin approval of a legacy stock request does not increase on-hand inventory", () => {
+  const html = readFileSync(new URL("../../index.html", import.meta.url), "utf8");
+  const start = html.indexOf("function decideOrder(");
+  const end = html.indexOf("let shopCategory", start);
+  assert.ok(start >= 0 && end > start, "legacy stock-request handler must exist");
+  const handler = html.slice(start, end);
+  assert.match(handler, /o\.status=status/);
+  assert.doesNotMatch(handler, /s\.qty\s*=|qty\s*\+\s*Number\(o\.qty/);
 });
