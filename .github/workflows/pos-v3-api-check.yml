@@ -111,6 +111,17 @@ jobs:
           # Confirm pre-existing rows and attribution survive the migration unchanged.
           psql -v ON_ERROR_STOP=1 -c "select 1/CASE WHEN (select count(*) from public.stock_requests where id='20000000-0000-4000-8000-000000000001' and staff_id='10000000-0000-4000-8000-000000000002' and staff_account_id is null and notes='preserve legacy request')=1 THEN 1 ELSE 0 END"
           psql -v ON_ERROR_STOP=1 -c "select 1/CASE WHEN (select count(*) from public.sales where id='30000000-0000-4000-8000-000000000001' and cashier_id='10000000-0000-4000-8000-000000000002' and cashier_staff_id is null and total=100 and cash_received=120 and change_due=20)=1 THEN 1 ELSE 0 END"
+          # Production-compatible Staff inserts: request_no must auto-generate and new foreign keys must work.
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          insert into public.staff_accounts(id,registered_name,username_normalized,created_by)
+          values ('40000000-0000-4000-8000-000000000001','POS Test Staff','pos-test-staff','10000000-0000-4000-8000-000000000001');
+          insert into public.stock_requests(staff_account_id,status,notes)
+          values ('40000000-0000-4000-8000-000000000001','pending','production schema compatibility');
+          insert into public.sales(transaction_no,cashier_staff_id,total,cash_received,change_due)
+          values ('POS-STAFF-CI-001','40000000-0000-4000-8000-000000000001',50,50,0);
+          SQL
+          psql -v ON_ERROR_STOP=1 -c "select 1/CASE WHEN (select count(*) from public.stock_requests where staff_account_id='40000000-0000-4000-8000-000000000001' and request_no is not null)=1 THEN 1 ELSE 0 END"
+          psql -v ON_ERROR_STOP=1 -c "select 1/CASE WHEN (select count(*) from public.sales where cashier_staff_id='40000000-0000-4000-8000-000000000001' and cashier_id is null)=1 THEN 1 ELSE 0 END"
           psql -v ON_ERROR_STOP=1 -f database/migrations/20261230_admin_pin_security.sql
           psql -v ON_ERROR_STOP=1 -f database/migrations/20261230_admin_pin_recovery.sql
           psql -v ON_ERROR_STOP=1 -f database/migrations/20261230_admin_pin_recovery_event.sql
