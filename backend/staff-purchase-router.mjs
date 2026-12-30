@@ -107,7 +107,7 @@ export function createStaffPurchaseRouter({ pool, requireAdmin }) {
   router.get("/staff/purchase-orders", requireStaff, async (req, res, next) => {
     try {
       const q = await pool.query(
-        "select o.id,o.order_no,o.status,o.remarks,o.submitted_at,o.created_at,o.rejection_reason, coalesce(jsonb_agg(jsonb_build_object('id',i.id,'name',i.item_name_snapshot,'variant',i.variant_snapshot,'unit',i.unit_snapshot,'quantity',i.requested_quantity,'isNewItemRequest',i.is_new_item_request,'isNewItemRequest',i.is_new_item_request)) order by i.created_at) filter(where i.id is not null),'[]'::jsonb) as items from public.staff_purchase_orders o left join public.staff_purchase_order_items i on i.order_id=o.id where o.staff_id=$1 group by o.id order by o.created_at desc",
+        "select o.id,o.order_no,o.status,o.remarks,o.submitted_at,o.created_at,o.rejection_reason, coalesce(jsonb_agg(jsonb_build_object('id',i.id,'name',i.item_name_snapshot,'variant',i.variant_snapshot,'unit',i.unit_snapshot,'quantity',i.requested_quantity,'isNewItemRequest',i.is_new_item_request)) order by i.created_at) filter(where i.id is not null),'[]'::jsonb) as items from public.staff_purchase_orders o left join public.staff_purchase_order_items i on i.order_id=o.id where o.staff_id=$1 group by o.id order by o.created_at desc",
         [req.staff.id]
       );
       res.json({ orders: q.rows });
