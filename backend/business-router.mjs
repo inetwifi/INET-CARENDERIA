@@ -119,31 +119,75 @@ export function createBusinessRouter({ pool, authenticate, requireAdmin, require
     }catch(e){next(e);}
   });
 
+  // Admin review records accepted quantities only. It never changes Main Inventory.
   r.post("/admin/stock-requests/:id/review", requireAdmin, async(req,res,next)=>{
-    const decision=clean(req.body?.decision),reason=clean(req.body?.reason);
-    if(!["approve","reject"].includes(decision)||reason.length>300)return res.status(400).json({error:"Choose approve or reject and provide a reason of up to 300 characters."});
+    const lines=Array.isArray(req.body?.items)?req.body.items:[];
+    const decision=clean(req.body?.decision);
+    if(!["review","reject"].includes(decision)||!lines.length||lines.length>80)
+      return res.status(400).json({error:"Submit item-by-item review details and choose review or reject."});
+    const normalized=[];
+    for(const line of lines){
+      const itemId=clean(line?.requestItemId),accepted=Number(line?.acceptedQuantity),reason=clean(line?.reason);
+      if(!/^[0-9a-f-]{36}$/i.test(itemId)||!Number.isFinite(accepted)||accepted<0||accepted>100000||reason.length>300)
+        return res.status(400).json({error:"Each reviewed item needs a valid ID, accepted quantity and reason up to 300 characters."});
+      normalized.push({itemId,accepted,reason});
+    }
+    if(new Set(normalized.map(x=>x.itemId)).size!==normalized.length)
+      return res.status(400).json({error:"Duplicate request items are not allowed."});
+    const db=await pool.connect();
+    try{
+      await db.query("begin");
+      const request=await db.query("select id,status from stock_requests where id=$1 for update",[req.params.id]);
+      if(!request.rowCount){await db.query("rollback");return res.status(404).json({error:"Stock request not found."});}
+      if(request.rows[0].status!=="pending"){await db.query("rollback");return res.status(409).json({error:"This request has already been reviewed."});}
+      const original=await db.query("select id,quantity from stock_request_items where request_id=$1 order by id for update",[req.params.id]);
+      if(original.rowCount!==normalized.length||original.rows.some(x=>!normalized.some(y=>y.itemId===x.id)))
+        {await db.query("rollback");return res.status(400).json({error:"Review must include every original request item exactly once."});}
+      for(const line of normalized){
+        const source=original.rows.find(x=>x.id===line.itemId);
+        if(line.accepted>Number(source.quantity)){await db.query("rollback");return res.status(400).json({error:"Accepted quantity cannot exceed the original requested quantity."});}
+        await db.query("insert into stock_request_reviews(request_item_id,accepted_quantity,reason,reviewed_by) values($1,$2,$3,$4)",[line.itemId,line.accepted,line.reason||null,req.auth.userId]);
+      }
+      const status=decision==="reject"?"rejected":"approved";
+      await db.query("update stock_requests set status=$2,reviewed_by=$3,reviewed_at=now() where id=$1",[req.params.id,status,req.auth.userId]);
+      await db.query("insert into activity_logs(actor_id,action,entity_type,entity_id,after_data,reason) values($1,'staff_stock_request_reviewed','stock_request',$2,$3::jsonb,$4)",
+        [req.auth.userId,req.params.id,JSON.stringify({decision,items:normalized}),decision==="reject"?"Request rejected":"Item quantities reviewed; inventory not changed"]);
+      await db.query("commit");
+      res.json({ok:true,status,inventoryChanged:false,message:"Review saved. Main Inventory has not been changed."});
+    }catch(e){await db.query("rollback");next(e);}finally{db.release();}
+  });
+
+  // Explicit transfer is a separate Admin action and can run only once per request.
+  r.post("/admin/stock-requests/:id/transfer", requireAdmin, async(req,res,next)=>{
+    const reason=clean(req.body?.reason);
+    if(reason.length>300)return res.status(400).json({error:"Transfer reason must be 300 characters or fewer."});
     const db=await pool.connect();
     try{
       await db.query("begin");
       const request=await db.query("select id,status,staff_account_id from stock_requests where id=$1 for update",[req.params.id]);
       if(!request.rowCount){await db.query("rollback");return res.status(404).json({error:"Stock request not found."});}
-      if(request.rows[0].status!=="pending"){await db.query("rollback");return res.status(409).json({error:"This request has already been reviewed."});}
-      const items=await db.query("select ri.inventory_item_id,ri.item_name_snapshot,ri.quantity,ri.unit,ii.quantity on_hand,ii.unit current_unit from stock_request_items ri join inventory_items ii on ii.id=ri.inventory_item_id where ri.request_id=$1 order by ri.inventory_item_id for update of ii",[req.params.id]);
-      if(!items.rowCount){await db.query("rollback");return res.status(409).json({error:"Request has no valid inventory items."});}
-      if(decision==="approve"){
-        const insufficient=items.rows.find(item=>Number(item.on_hand||0)<Number(item.quantity));
-        if(insufficient){await db.query("rollback");return res.status(409).json({error:"Insufficient stock for "+insufficient.item_name_snapshot+". No inventory was changed."});}
-        for(const item of items.rows){
-          const amount=Number(item.quantity),current=Number(item.on_hand||0);
-          await db.query("update inventory_items set quantity=$2,updated_by=$3,updated_at=now() where id=$1",[item.inventory_item_id,current-amount,req.auth.userId]);
-          await db.query("insert into inventory_movements(inventory_item_id,movement_type,quantity_delta,unit_snapshot,source_type,source_id,reason,actor_id) values($1,'staff_transfer',$2 * -1,$3,'stock_request',$4,$5,$6::text)",[item.inventory_item_id,amount,item.current_unit||item.unit,req.params.id,reason||"Approved staff stock request",req.auth.userId]);
-          await db.query("insert into activity_logs(actor_id,action,entity_type,entity_id,after_data,reason) values($1,'staff_stock_request_issued','inventory_item',$2,$3::jsonb,$4)",[req.auth.userId,item.inventory_item_id,JSON.stringify({requestId:req.params.id,quantityBefore:current,quantityAfter:current-amount,quantityIssued:amount,staffAccountId:request.rows[0].staff_account_id}),reason||"Approved staff stock request"]);
-        }
+      if(request.rows[0].status!=="approved"){await db.query("rollback");return res.status(409).json({error:"Only reviewed and approved requests can be transferred."});}
+      const items=await db.query(`select ri.id request_item_id,ri.inventory_item_id,ri.item_name_snapshot,ri.unit,
+          latest.accepted_quantity,ii.quantity on_hand,ii.unit current_unit,
+          exists(select 1 from stock_request_transfers t where t.request_item_id=ri.id) transferred
+        from stock_request_items ri
+        join inventory_items ii on ii.id=ri.inventory_item_id
+        join lateral (select accepted_quantity from stock_request_reviews rr where rr.request_item_id=ri.id order by rr.reviewed_at desc,rr.id desc limit 1) latest on true
+        where ri.request_id=$1 order by ri.inventory_item_id for update of ii`,[req.params.id]);
+      if(!items.rowCount||items.some(x=>x.transferred)){await db.query("rollback");return res.status(409).json({error:"No reviewed items found, or this request has already been transferred."});}
+      const positive=items.filter(x=>Number(x.accepted_quantity)>0);
+      const insufficient=positive.find(x=>Number(x.on_hand||0)<Number(x.accepted_quantity));
+      if(insufficient){await db.query("rollback");return res.status(409).json({error:"Insufficient stock for "+insufficient.item_name_snapshot+". No inventory was changed."});}
+      for(const item of positive){
+        const amount=Number(item.accepted_quantity),current=Number(item.on_hand||0),after=current-amount;
+        await db.query("update inventory_items set quantity=$2,updated_by=$3,updated_at=now() where id=$1",[item.inventory_item_id,after,req.auth.userId]);
+        await db.query("insert into stock_request_transfers(request_id,request_item_id,inventory_item_id,transferred_quantity,transferred_by) values($1,$2,$3,$4,$5)",[req.params.id,item.request_item_id,item.inventory_item_id,amount,req.auth.userId]);
+        await db.query("insert into inventory_movements(inventory_item_id,movement_type,quantity_delta,unit_snapshot,source_type,source_id,reason,actor_id) values($1,'staff_transfer',$2 * -1,$3,'stock_request',$4,$5,$6::text)",[item.inventory_item_id,amount,item.current_unit||item.unit,req.params.id,reason||"Explicit Admin staff stock transfer",req.auth.userId]);
+        await db.query("insert into activity_logs(actor_id,action,entity_type,entity_id,after_data,reason) values($1,'staff_stock_request_issued','inventory_item',$2,$3::jsonb,$4)",[req.auth.userId,item.inventory_item_id,JSON.stringify({requestId:req.params.id,requestItemId:item.request_item_id,quantityBefore:current,quantityAfter:after,quantityIssued:amount,staffAccountId:request.rows[0].staff_account_id}),reason||"Explicit Admin staff stock transfer"]);
       }
-      const status=decision==="approve"?"approved":"rejected";
-      await db.query("update stock_requests set status=$2,reviewed_by=$3,reviewed_at=now() where id=$1",[req.params.id,status,req.auth.userId]);
+      await db.query("update stock_requests set status='issued' where id=$1",[req.params.id]);
       await db.query("commit");
-      res.json({ok:true,status,inventoryChanged:decision==="approve"});
+      res.json({ok:true,status:"issued",inventoryChanged:positive.length>0,itemsTransferred:positive.length});
     }catch(e){await db.query("rollback");next(e);}finally{db.release();}
   });
 
