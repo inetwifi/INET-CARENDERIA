@@ -28448,6 +28448,21 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       say("Verifying code and updating Owner password...");
       const result = await authClient.emailOtp.resetPassword({ email: OWNER_EMAIL, otp, password });
       if (result?.error) throw new Error(result.error.message || "Password reset failed.");
+      try {
+        const sessionResult = await authClient.getSession();
+        const token = sessionResult?.data?.session?.token;
+        if (token) {
+          await fetch(API_BASE_URL + "/auth/admin-pin/revoke-sessions", {
+            method: "POST",
+            headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+            credentials: "omit",
+            body: "{}"
+          });
+        }
+      } catch (revokeError) {
+        console.warn("Admin PIN session revocation after password reset could not be confirmed.");
+      }
+      adminPinSession = "";
       el("ownerResetOtp").value = "";
       el("ownerResetPassword").value = "";
       el("ownerResetPasswordConfirm").value = "";
