@@ -1,6 +1,7 @@
 import express from "express";
 import crypto from "node:crypto";
 import { requireStaffSession } from "./staff-auth-router.mjs";
+import { calculateInventoryMovement } from "./inventory-ledger.mjs";
 
 const money = n => Number.isFinite(Number(n)) && Number(n) >= 0;
 const qty = n => Number.isFinite(Number(n)) && Number(n) > 0;
@@ -215,11 +216,17 @@ export function createBusinessRouter({ pool, authenticate, requireAdmin, require
       await db.query("begin");
       const q=await db.query("select id,quantity,unit from inventory_items where id=$1 for update",[req.params.id]);
       if(!q.rowCount){await db.query("rollback");return res.status(404).json({error:"Inventory item not found."});}
-      const current=Number(q.rows[0].quantity||0), nextQuantity=type==="stock_in"?current+amount:type==="stock_out"?current-amount:amount;
-      if(nextQuantity<0){await db.query("rollback");return res.status(409).json({error:"Insufficient stock."});}
+      let movement;
+      try { movement = calculateInventoryMovement(q.rows[0].quantity, amount, type); }
+      catch (error) {
+        await db.query("rollback");
+        if (error instanceof RangeError) return res.status(409).json({error:error.message});
+        return res.status(400).json({error:error.message});
+      }
+      const { nextQuantity, quantityDelta } = movement;
       await db.query("update inventory_items set quantity=$2,updated_by=$3,updated_at=now() where id=$1",[q.rows[0].id,nextQuantity,req.auth.userId]);
       await db.query(`insert into inventory_movements(inventory_item_id,movement_type,quantity_delta,unit_snapshot,reason,actor_id)
-        values($1,$2,case when $2='stock_in' then $3 else case when $2='stock_out' then -$3 else $3-$7 end end,$4,$5,$6::text)`,[q.rows[0].id,type,amount,q.rows[0].unit||"unit",reason,req.auth.userId,current]);
+        values($1,$2,$3,$4,$5,$6::text)`,[q.rows[0].id,type,quantityDelta,q.rows[0].unit||"unit",reason,req.auth.userId]);
       await db.query("insert into activity_logs(actor_id,action,entity_type,entity_id,after_data,reason) values($1,$2,'inventory_item',$3,$4::jsonb,$5)",
         [req.auth.userId,type,q.rows[0].id,JSON.stringify({quantity:nextQuantity}),reason]);
       await db.query("commit");res.json({ok:true,quantity:nextQuantity});
