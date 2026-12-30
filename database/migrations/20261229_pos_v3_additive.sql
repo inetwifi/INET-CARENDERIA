@@ -56,13 +56,13 @@ create unique index if not exists app_users_username_uq
 create table if not exists public.inventory_movements (
   id uuid primary key default gen_random_uuid(),
   inventory_item_id uuid not null references public.inventory_items(id),
-  movement_type text not null check (movement_type in ('stock_in','stock_out','staff_transfer','sale_use','adjustment')),
-  quantity numeric(14,3) not null check (quantity > 0),
-  unit text not null,
-  reference_type text,
-  reference_id uuid,
+  movement_type text not null,
+  quantity_delta numeric(14,3) not null,
+  unit_snapshot text,
+  source_type text,
+  source_id uuid,
+  actor_id text,
   reason text,
-  actor_id uuid references public.app_users(id),
   created_at timestamptz not null default now()
 );
 create index if not exists inventory_movements_item_date_idx
