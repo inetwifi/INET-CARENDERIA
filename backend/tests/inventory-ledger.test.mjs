@@ -468,11 +468,11 @@ function setupPublicCheckout({ failAt = null, existingOrder = false, menuCount =
       calls.push({ sql: normalized, params });
       if (failAt && normalized.startsWith(failAt)) throw new Error("simulated database failure");
       if (normalized.startsWith("select id,order_no,status,payment_status,total from customer_orders where idempotency_key="))
-        return existingOrder ? { rowCount: 1, rows: [{ id: publicOrderId, order_no: "ORD-EXISTING", status: "pending", payment_status: "unpaid", total: "100.00" }] } : { rowCount: 0, rows: [] };
+        return (existingOrder || conflictInsert) ? { rowCount: 1, rows: [{ id: publicOrderId, order_no: "ORD-EXISTING", status: "pending", payment_status: "unpaid", total: "100.00" }] } : { rowCount: 0, rows: [] };
       if (normalized.startsWith("select id,name,selling_price from menu_items"))
         return { rowCount: menuCount, rows: menuCount ? [{ id: publicMenuItemId, name: "Pancit", selling_price: "50.00" }] : [] };
       if (normalized.startsWith("insert into customer_orders("))
-        return { rowCount: 1, rows: [{ id: publicOrderId, order_no: "ORD-CHECKOUT-001", status: "pending", payment_status: "unpaid", total: "100.00", created_at: "2026-12-30T00:00:00Z" }] };
+        return conflictInsert ? { rowCount: 0, rows: [] } : { rowCount: 1, rows: [{ id: publicOrderId, order_no: "ORD-CHECKOUT-001", status: "pending", payment_status: "unpaid", total: "100.00", created_at: "2026-12-30T00:00:00Z" }] };
       return { rowCount: 1, rows: [] };
     },
     release() { released = true; }
