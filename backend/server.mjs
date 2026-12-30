@@ -16,9 +16,11 @@ app.set("trust proxy", 1);
 app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
 app.use(express.json({ limit: "256kb", strict: true }));
 
+// Keep compatibility with the existing Render ALLOWED_ORIGIN setting while
+// allowing the candidate environment to use CORS_ORIGINS for multiple origins.
+const configuredOrigins = process.env.CORS_ORIGINS || process.env.ALLOWED_ORIGIN || "https://inetwifi.github.io";
 const allowedOrigins = new Set(
-  String(process.env.CORS_ORIGINS || "https://inetwifi.github.io")
-    .split(",").map(v => v.trim()).filter(Boolean)
+  String(configuredOrigins).split(",").map(v => v.trim()).filter(Boolean)
 );
 app.use((req, res, next) => {
   const origin = req.get("origin");
@@ -39,9 +41,13 @@ const databaseUrl = process.env.DATABASE_URL;
 const authBaseUrl = process.env.NEON_AUTH_BASE_URL;
 const recoveryAuthClient = authBaseUrl ? createAuthClient(authBaseUrl, { fetchOptions: { headers: { Origin: process.env.NEON_AUTH_ORIGIN || "https://inetwifi.github.io" } } }) : null;
 const jwksUrl = process.env.NEON_AUTH_JWKS_URL;
+const configuredPoolMax = Number.parseInt(process.env.PG_POOL_MAX || "10", 10);
+const poolMax = Number.isInteger(configuredPoolMax) && configuredPoolMax >= 1 && configuredPoolMax <= 50
+  ? configuredPoolMax
+  : 10;
 const pool = databaseUrl ? new Pool({
   connectionString: databaseUrl,
-  max: 10,
+  max: poolMax,
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 10000,
   ssl: process.env.PGSSLMODE === "disable" ? false : { rejectUnauthorized: true }
