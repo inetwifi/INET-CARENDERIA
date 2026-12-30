@@ -278,9 +278,9 @@ window.inetVerifyOwnerSetup=async()=>{
     const data=await response.json().catch(()=>({}));
     if(!response.ok)throw new Error(data.error||"Owner activation failed.");
     pendingOwnerPassword="";
-    await verifyOrEnrollAdminPin();
-    setAdminPortal({...data.user,token:session.token,adminPinSession});
-    say("Owner account verified and activated. You now have Admin access.");
+    await getVerifiedAdmin();
+    await beginAdminPinFlow();
+    say("Owner account activated. Complete the Admin PIN step to open the dashboard.");
   }catch(error){say(error.message||"Owner verification failed.");}
   finally{busy=false;if(button)button.disabled=false;}
 };
