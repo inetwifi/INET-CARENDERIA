@@ -61,6 +61,8 @@ jobs:
           grep -Fq 'inventory_movements(inventory_item_id,movement_type,quantity_delta,unit_snapshot,reason,actor_id)' backend/business-router.mjs
           grep -Fq 'quantity_delta' database/migrations/20261229_pos_v3_additive.sql
           grep -q 'Origin not allowed' backend/server.mjs
+          grep -q 'process.env.CORS_ORIGINS || process.env.ALLOWED_ORIGIN' backend/server.mjs
+          grep -q 'process.env.PG_POOL_MAX' backend/server.mjs
           grep -Fq 'Authorization,Content-Type,Idempotency-Key,X-Admin-PIN-Session' backend/server.mjs
           grep -q 'express.json({ limit: "256kb"' backend/server.mjs
           grep -q 'const ready = database === "connected" && authentication === "configured"' backend/server.mjs
