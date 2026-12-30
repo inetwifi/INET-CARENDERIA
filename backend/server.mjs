@@ -101,11 +101,13 @@ app.get("/health", async (_req, res) => {
     try { await pool.query("select 1"); database = "connected"; }
     catch { database = "unavailable"; }
   }
-  res.status(database === "unavailable" ? 503 : 200).json({
+  const authentication = authBaseUrl && jwksUrl ? "configured" : "not_configured";
+  const ready = database === "connected" && authentication === "configured";
+  res.status(ready ? 200 : 503).json({
     service: "INET CARENDERIA API",
-    status: database === "unavailable" ? "degraded" : "ok",
+    status: ready ? "ok" : "degraded",
     database,
-    authentication: authBaseUrl && jwksUrl ? "configured" : "not_configured"
+    authentication
   });
 });
 app.get("/auth/me", authenticate, (req, res) => {
