@@ -6,7 +6,7 @@ import { hashAdminPin } from "./admin-pin-router.mjs";
 const tokenHash = value => crypto.createHash("sha256").update(value).digest("hex");
 const otpHash = (pepper, value) => crypto.createHmac("sha256", pepper).update(value).digest("hex");
 const randomToken = () => crypto.randomBytes(32).toString("base64url");
-const validPin = value => /^\\d{6}$/.test(String(value || ""));
+const validPin = value => /^\d{6}$/.test(String(value || ""));
 
 export function createAdminPinRecoveryRouter({ pool, verifyOtp, ownerEmail, pepper }) {
   const router = express.Router();
@@ -31,7 +31,7 @@ export function createAdminPinRecoveryRouter({ pool, verifyOtp, ownerEmail, pepp
 
   router.post("/auth/admin-pin/recovery/verify", verifyLimit, async (req, res, next) => {
     const otp = String(req.body?.otp || "");
-    if (!/^\\d{6}$/.test(otp)) return res.status(400).json({ error: "Enter the six-digit email code." });
+    if (!/^\d{6}$/.test(otp)) return res.status(400).json({ error: "Enter the six-digit email code." });
     if (!email || secret.length < 32 || typeof verifyOtp !== "function")
       return res.status(503).json({ error: "PIN recovery is not configured." });
     try {
