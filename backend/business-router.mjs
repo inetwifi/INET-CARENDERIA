@@ -241,21 +241,29 @@ export function createBusinessRouter({ pool, authenticate, requireAdmin, require
   r.patch("/admin/orders/:id/status", requireAdmin, async(req,res,next)=>{
     const status=clean(req.body?.status);
     if(!["accepted","preparing","ready","completed","cancelled"].includes(status))return res.status(400).json({error:"Invalid order status."});
-    try{const q=await pool.query("update customer_orders set status=$2,updated_at=now() where id=$1 returning id,order_no,status,payment_status",[req.params.id,status]);
-      if(!q.rowCount)return res.status(404).json({error:"Order not found."});
-      await pool.query("insert into activity_logs(actor_id,action,entity_type,entity_id,after_data) values($1,'customer_order_status_changed','customer_order',$2,$3::jsonb)",[req.auth.userId,req.params.id,JSON.stringify(q.rows[0])]);
+    const db=await pool.connect();
+    try{
+      await db.query("begin");
+      const q=await db.query("update customer_orders set status=$2,updated_at=now() where id=$1 returning id,order_no,status,payment_status",[req.params.id,status]);
+      if(!q.rowCount){await db.query("rollback");return res.status(404).json({error:"Order not found."});}
+      await db.query("insert into activity_logs(actor_id,action,entity_type,entity_id,after_data) values($1,'customer_order_status_changed','customer_order',$2,$3::jsonb)",[req.auth.userId,req.params.id,JSON.stringify(q.rows[0])]);
+      await db.query("commit");
       res.json({order:q.rows[0]});
-    }catch(e){next(e);}
+    }catch(e){await db.query("rollback");next(e);}finally{db.release();}
   });
 
   r.post("/admin/orders/:id/verify-payment", requireAdmin, async(req,res,next)=>{
     const reason=clean(req.body?.verificationReference);
     if(reason.length<3||reason.length>160)return res.status(400).json({error:"Independent payment verification reference is required."});
-    try{const q=await pool.query("update customer_orders set payment_status='verified_paid',updated_at=now() where id=$1 and payment_status='unpaid' returning id,order_no,payment_status",[req.params.id]);
-      if(!q.rowCount)return res.status(409).json({error:"Order not found or payment is not awaiting verification."});
-      await pool.query("insert into activity_logs(actor_id,action,entity_type,entity_id,after_data,reason) values($1,'customer_payment_verified','customer_order',$2,$3::jsonb,$4)",[req.auth.userId,req.params.id,JSON.stringify(q.rows[0]),reason]);
+    const db=await pool.connect();
+    try{
+      await db.query("begin");
+      const q=await db.query("update customer_orders set payment_status='verified_paid',updated_at=now() where id=$1 and payment_status='unpaid' returning id,order_no,payment_status",[req.params.id]);
+      if(!q.rowCount){await db.query("rollback");return res.status(409).json({error:"Order not found or payment is not awaiting verification."});}
+      await db.query("insert into activity_logs(actor_id,action,entity_type,entity_id,after_data,reason) values($1,'customer_payment_verified','customer_order',$2,$3::jsonb,$4)",[req.auth.userId,req.params.id,JSON.stringify(q.rows[0]),reason]);
+      await db.query("commit");
       res.json({order:q.rows[0]});
-    }catch(e){next(e);}
+    }catch(e){await db.query("rollback");next(e);}finally{db.release();}
   });
 
   r.get("/admin/reports/daily", requireAdmin, async(req,res,next)=>{
