@@ -17,6 +17,16 @@ create table if not exists public.admin_pin_sessions (
   expires_at timestamptz not null,
   revoked_at timestamptz
 );
+create table if not exists public.admin_pin_challenges (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.app_users(id) on delete cascade,
+  token_hash text not null unique,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null,
+  consumed_at timestamptz
+);
+create index if not exists admin_pin_challenges_user_expiry_idx
+  on public.admin_pin_challenges(user_id, expires_at desc);
 create index if not exists admin_pin_sessions_user_expiry_idx
   on public.admin_pin_sessions(user_id, expires_at desc);
 create table if not exists public.admin_pin_security_events (
