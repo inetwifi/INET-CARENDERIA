@@ -32,7 +32,9 @@ jobs:
         run: |
           node --check backend/staff-auth-router.mjs
           node --check backend/admin-pin-router.mjs
-          cd backend && npm test
+          cd backend
+          npm install --no-save express express-rate-limit
+          npm test
           node --check staff-auth-client.js
           node --check admin-auth-client.js
           grep -Fq 'if (!/^\d{6}$/.test(pin))' admin-auth-client.js
