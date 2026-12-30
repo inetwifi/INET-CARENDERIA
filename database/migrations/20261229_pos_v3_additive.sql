@@ -6,6 +6,10 @@ begin;
 -- Staff accounts are separate from Owner/Admin identity; POS and stock requests preserve Staff attribution.
 alter table public.stock_requests alter column staff_id drop not null;
 alter table public.stock_requests add column if not exists staff_account_id uuid references public.staff_accounts(id);
+alter table public.stock_requests add column if not exists client_request_id text;
+create unique index if not exists stock_requests_staff_client_request_uq
+  on public.stock_requests(staff_account_id,client_request_id)
+  where staff_account_id is not null and client_request_id is not null;
 -- Production has the request_no sequence but no column default; Staff inserts omit request_no.
 create sequence if not exists public.stock_requests_request_no_seq;
 do $request_no_default$
