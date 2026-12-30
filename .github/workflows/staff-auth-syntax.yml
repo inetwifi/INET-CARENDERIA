@@ -38,6 +38,9 @@ jobs:
           grep -Fq 'const pinChallengeLimit = rateLimit' backend/admin-pin-router.mjs
           grep -Fq 'Cache-Control", "no-store, max-age=0' backend/admin-pin-router.mjs
           grep -Fq 'Referrer-Policy", "no-referrer' backend/admin-pin-router.mjs
+          grep -Fq 'router.post("/auth/admin-pin/revoke-sessions"' backend/admin-pin-router.mjs
+          grep -Fq 'reason: "password_recovery"' backend/admin-pin-router.mjs
+          grep -Fq 'API_BASE_URL+"/auth/admin-pin/revoke-sessions"' admin-auth-client.js
           grep -Fq "delete from admin_pin_challenges where user_id=\$1" backend/admin-pin-router.mjs
           grep -Fq "delete from admin_pin_sessions where user_id=\$1" backend/admin-pin-router.mjs
           cd backend
