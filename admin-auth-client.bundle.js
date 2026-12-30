@@ -28201,6 +28201,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     say("Verified Admin access granted.");
     loadStaffAccounts().catch((e) => staffSay(e.message));
     window.inetAdminLoadCustomerOrders?.();
+    window.inetAdminLoadStockRequests?.();
   }
   function clearAdminPortal() {
     adminIdentity = null;
@@ -28355,6 +28356,101 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     if (className) n.className = className;
     return n;
   }
+  window.inetAdminLoadStockRequests = async () => {
+    const root = el("adminStockRequestsList"), message = el("adminStockRequestsMessage");
+    if (!root || !message) return;
+    root.replaceChildren();
+    message.textContent = "Loading Admin stock requests...";
+    try {
+      const data = await api("/admin/stock-requests");
+      const requests = Array.isArray(data.requests) ? data.requests : [];
+      message.textContent = requests.length + " server request(s)";
+      if (!requests.length) {
+        root.append(adminOrderNode("div", "No server stock requests found.", "empty"));
+        return;
+      }
+      for (const request of requests) {
+        const card = adminOrderNode("div", void 0, "panel");
+        card.append(adminOrderNode("b", "Request #" + request.request_no + " \xB7 " + (request.staff_name || "Staff") + " \xB7 " + request.status));
+        card.append(adminOrderNode("div", request.notes || "No notes", "muted"));
+        const reviewed = adminOrderNode("div", void 0, "muted");
+        const items = Array.isArray(request.items) ? request.items : [];
+        const inputs = [];
+        for (const item of items) {
+          const line = adminOrderNode("div", void 0, "formgrid");
+          line.append(adminOrderNode("div", item.name + " \xB7 Requested: " + item.quantity + " " + (item.unit || "unit")));
+          const qtyInput = adminOrderNode("input");
+          qtyInput.type = "number";
+          qtyInput.min = "0";
+          qtyInput.max = String(item.quantity);
+          qtyInput.step = "0.001";
+          qtyInput.value = String(item.quantity);
+          qtyInput.setAttribute("aria-label", "Accepted quantity for " + item.name);
+          const reasonInput = adminOrderNode("input");
+          reasonInput.type = "text";
+          reasonInput.maxLength = 300;
+          reasonInput.placeholder = "Reason for adjustment (optional)";
+          line.append(qtyInput, reasonInput);
+          reviewed.append(line);
+          inputs.push({ item, qtyInput, reasonInput });
+        }
+        card.append(reviewed);
+        const actions = adminOrderNode("div", void 0, "formactions");
+        if (request.status === "pending") {
+          const review = adminOrderNode("button", "Save item review");
+          review.type = "button";
+          review.addEventListener("click", async () => {
+            review.disabled = true;
+            try {
+              const lines = inputs.map((x) => ({ requestItemId: x.item.id, acceptedQuantity: Number(x.qtyInput.value), reason: x.reasonInput.value.trim() }));
+              if (lines.some((x) => !Number.isFinite(x.acceptedQuantity) || x.acceptedQuantity < 0)) throw new Error("Enter valid accepted quantities.");
+              await api("/admin/stock-requests/" + encodeURIComponent(request.id) + "/review", "POST", { decision: "review", items: lines });
+              await window.inetAdminLoadStockRequests();
+            } catch (error62) {
+              message.textContent = error62.message || "Unable to save review.";
+              review.disabled = false;
+            }
+          });
+          const reject = adminOrderNode("button", "Reject request", "mini danger");
+          reject.type = "button";
+          reject.addEventListener("click", async () => {
+            if (!window.confirm("Reject this entire stock request?")) return;
+            reject.disabled = true;
+            try {
+              await api("/admin/stock-requests/" + encodeURIComponent(request.id) + "/review", "POST", { decision: "reject", items: inputs.map((x) => ({ requestItemId: x.item.id, acceptedQuantity: 0, reason: "Request rejected by Admin" })) });
+              await window.inetAdminLoadStockRequests();
+            } catch (error62) {
+              message.textContent = error62.message || "Unable to reject request.";
+              reject.disabled = false;
+            }
+          });
+          actions.append(review, reject);
+        } else if (request.status === "approved") {
+          const transfer = adminOrderNode("button", "Transfer accepted stock");
+          transfer.type = "button";
+          transfer.addEventListener("click", async () => {
+            const reason = window.prompt("Transfer note (optional):", "Admin-approved staff stock issue");
+            if (reason === null) return;
+            transfer.disabled = true;
+            try {
+              await api("/admin/stock-requests/" + encodeURIComponent(request.id) + "/transfer", "POST", { reason: reason.trim() });
+              await window.inetAdminLoadStockRequests();
+            } catch (error62) {
+              message.textContent = error62.message || "Stock transfer failed.";
+              transfer.disabled = false;
+            }
+          });
+          actions.append(transfer);
+        } else {
+          actions.append(adminOrderNode("span", "No further action \xB7 " + request.status, "status"));
+        }
+        card.append(actions);
+        root.append(card);
+      }
+    } catch (error62) {
+      message.textContent = error62.message || "Unable to load server stock requests.";
+    }
+  };
   window.inetAdminLoadCustomerOrders = async () => {
     const root = el("customerOrdersList"), message = el("adminCustomerOrdersMessage");
     if (!root || !message) return;
