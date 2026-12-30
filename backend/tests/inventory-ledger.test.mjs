@@ -322,3 +322,35 @@ test("Admin cannot review an already-reviewed stock request twice", async () => 
   assert.equal(s.calls.some(x => x.sql.startsWith("update inventory_items")), false);
   assert.equal(s.released(), true);
 });
+
+
+test("Admin rejection records review without changing inventory", async () => {
+  const s = setupStockRequestRouter({ mode: "review" }), r = await reviewStockRequest(s.app, "reject");
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.body, { ok: true, status: "rejected", inventoryChanged: false });
+  assert.equal(s.calls.filter(x => x.sql === "commit").length, 1);
+  assert.equal(s.calls.some(x => x.sql.startsWith("update inventory_items")), false);
+  assert.equal(s.calls.some(x => x.sql.startsWith("insert into inventory_movements")), false);
+  assert.ok(s.calls.some(x => x.sql.startsWith("update stock_requests set status")));
+  assert.equal(s.released(), true);
+});
+
+test("Staff stock request item insert failure rolls back the request header", async () => {
+  const s = setupStockRequestRouter({ failAt: "insert into stock_request_items(" }), r = await postStockRequest(s.app);
+  assert.equal(r.status, 500);
+  assert.equal(s.calls.filter(x => x.sql === "rollback").length, 1);
+  assert.equal(s.calls.filter(x => x.sql === "commit").length, 0);
+  assert.ok(s.calls.some(x => x.sql.startsWith("insert into stock_requests(")));
+  assert.equal(s.released(), true);
+});
+
+test("Admin approval audit failure rolls back stock, ledger and request status", async () => {
+  const s = setupStockRequestRouter({ mode: "review", failAt: "insert into activity_logs(" }), r = await reviewStockRequest(s.app);
+  assert.equal(r.status, 500);
+  assert.equal(s.calls.filter(x => x.sql === "rollback").length, 1);
+  assert.equal(s.calls.filter(x => x.sql === "commit").length, 0);
+  assert.ok(s.calls.some(x => x.sql.startsWith("update inventory_items")));
+  assert.ok(s.calls.some(x => x.sql.startsWith("insert into inventory_movements")));
+  assert.equal(s.calls.some(x => x.sql.startsWith("update stock_requests set status")), false);
+  assert.equal(s.released(), true);
+});
