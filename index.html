@@ -719,6 +719,48 @@ body.customer-mode #store .welcome{margin-top:0!important}
  #dashboard .v3-module{min-height:105px}
 }
 </style>
+
+<style id="inet-approved-admin-dashboard-layout">
+/* Approved INET CARENDERIA POS V3 owner dashboard: compact 4-column mobile grid */
+body:has(#dashboard.active){background:#f7f4e9!important}
+#dashboard.active{background:#f7f4e9;padding:12px;border-radius:18px}
+#dashboard .v3-module-grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:9px!important}
+#dashboard .v3-module{min-width:0;min-height:112px;padding:10px 5px;border-radius:17px;background:#fffdf7;color:#064b2b;border:1px solid #e5dfcf;box-shadow:0 3px 8px #183d2018}
+#dashboard .v3-module>span{font-size:clamp(22px,4vw,31px);line-height:1.1}
+#dashboard .v3-module b{font-size:clamp(10px,1.8vw,13px);line-height:1.15;overflow-wrap:anywhere}
+#dashboard .v3-module small{font-size:9px;line-height:1.15}
+#dashboard .v3-module:first-child{background:linear-gradient(145deg,#087a39,#034b2b);color:#fff;border-color:#087a39}
+#dashboard .v3-module:first-child small{color:#e8f4e9}
+#dashboard .v3-summary{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+#dashboard .v3-lower-grid{grid-template-columns:1fr 1fr}
+@media(max-width:680px){
+ #dashboard.active{padding:9px 7px 16px}
+ #dashboard .v3-hero{padding:13px 11px;min-height:112px;gap:7px}
+ #dashboard .v3-brandline{gap:7px}
+ #dashboard .v3-brand-icon{width:43px;height:43px;flex-basis:43px;font-size:24px;border-radius:13px}
+ #dashboard .v3-hero h1{font-size:clamp(15px,3.7vw,21px)}
+ #dashboard .v3-hero p{font-size:10px}
+ #dashboard .v3-date{font-size:9px;white-space:normal}
+ #dashboard .v3-summary{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px}
+ #dashboard .v3-metric{min-height:70px;padding:8px;grid-template-columns:28px 1fr;column-gap:5px}
+ #dashboard .v3-metric>span{width:27px;height:27px;font-size:15px}
+ #dashboard .v3-metric small{font-size:9px}
+ #dashboard .v3-metric b{font-size:clamp(12px,3vw,16px)}
+ #dashboard .v3-module-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px!important}
+ #dashboard .v3-module{min-height:91px;padding:7px 3px;border-radius:13px;gap:4px}
+ #dashboard .v3-module>span{font-size:23px}
+ #dashboard .v3-module b{font-size:10px}
+ #dashboard .v3-module small{font-size:8px}
+ #dashboard .v3-lower-grid{grid-template-columns:1fr}
+}
+@media(max-width:360px){
+ #dashboard .v3-module{min-height:82px;padding:5px 2px}
+ #dashboard .v3-module>span{font-size:20px}
+ #dashboard .v3-module b{font-size:9px}
+ #dashboard .v3-module small{font-size:7px}
+}
+</style>
+
 </head>
 <body>
 <header><button id="menuToggle" type="button" aria-label="Open menu" onclick="toggleSideMenu()">☰</button><div class="brand"><div class="logo">🏪</div><div><b>INET CARENDERIA</b><small>Karinderya Management</small></div></div><div class="headright"><span>🔔</span><input id="staffIdentity" class="field staff-only" style="display:none;width:92px" placeholder="Staff name"><button id="dutyToggle" class="staff-only" style="display:none;padding:7px 8px;font-size:10px" onclick="toggleDuty()">Start Duty</button><button id="openAdminLogin" class="light" type="button" onclick="inetOpenAdminLogin()">Admin Login</button><button id="openStaffLogin" class="light" type="button" onclick="inetOpenStaffLogin()">Staff Login</button><select id="role" class="field" aria-label="Portal"><option>Customer</option></select></div></header>
