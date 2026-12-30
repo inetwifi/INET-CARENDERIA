@@ -83,6 +83,9 @@ export function createBusinessRouter({ pool, authenticate, requireAdmin, require
   r.post("/staff/stock-requests", requireStaffSession(pool), async(req,res,next)=>{
     const lines=Array.isArray(req.body?.items)?req.body.items:[];
     const notes=clean(req.body?.notes);
+    const clientRequestId=clean(req.body?.clientRequestId);
+    if(!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(clientRequestId))
+      return res.status(400).json({error:"A valid clientRequestId is required for safe request sync."});
     if(!lines.length||lines.length>80||notes.length>500)return res.status(400).json({error:"Add at least one item and keep notes within 500 characters."});
     const merged=new Map();
     for(const line of lines){
@@ -93,17 +96,27 @@ export function createBusinessRouter({ pool, authenticate, requireAdmin, require
     const db=await pool.connect();
     try{
       await db.query("begin");
+      const request=await db.query(`insert into stock_requests(staff_account_id,client_request_id,status,notes)
+        values($1,$2,'pending',$3)
+        on conflict (staff_account_id,client_request_id)
+        where staff_account_id is not null and client_request_id is not null
+        do nothing returning id,request_no,status,created_at`,[req.staff.id,clientRequestId,notes||null]);
+      if(!request.rowCount){
+        const prior=await db.query("select id,request_no,status,created_at from stock_requests where staff_account_id=$1 and client_request_id=$2",[req.staff.id,clientRequestId]);
+        if(!prior.rowCount)throw new Error("Idempotent stock request could not be resolved.");
+        await db.query("commit");
+        return res.json({request:prior.rows[0],duplicate:true,message:"This stock request was already received. Inventory has not been changed."});
+      }
       const ids=[...merged.keys()];
       const items=await db.query("select id,name,unit from inventory_items where id=any($1::uuid[]) order by id for share",[ids]);
       if(items.rowCount!==ids.length){await db.query("rollback");return res.status(409).json({error:"One or more inventory items no longer exist. Refresh and try again."});}
       const byId=new Map(items.rows.map(x=>[x.id,x]));
-      const request=await db.query("insert into stock_requests(staff_account_id,status,notes) values($1,'pending',$2) returning id,request_no,status,created_at",[req.staff.id,notes||null]);
       for(const [id,amount] of merged){
         const item=byId.get(id);
         await db.query("insert into stock_request_items(request_id,inventory_item_id,item_name_snapshot,quantity,unit) values($1,$2,$3,$4,$5)",[request.rows[0].id,id,item.name,amount,item.unit||"unit"]);
       }
       await db.query("commit");
-      res.status(201).json({request:request.rows[0],message:"Request submitted. Inventory has not been changed."});
+      res.status(201).json({request:request.rows[0],duplicate:false,message:"Request submitted. Inventory has not been changed."});
     }catch(e){await db.query("rollback");next(e);}finally{db.release();}
   });
 
