@@ -264,3 +264,32 @@ The user previously accepted this direction: **private GitHub repository + Rende
 
 ### One-paste instruction for tomorrow
 `CONTINUE INET CARENDERIA FROM THE END-OF-SESSION RESUME CHECKPOINT IN MASTER-PROJECT-HANDOFF.md. First inspect the latest GitHub main branch and Render service state. The selected hosting direction is private GitHub repo + Render app server + separate PostgreSQL. Do not use Floot, do not restart from zero, do not redesign the approved dashboard, and do not claim authentication/recovery is implemented. The latest completed work is the verified AUTH-RECOVERY-IMPLEMENTATION.md blueprint. Continue by inspecting/connecting the repo to Render, then build the secure backend and server-enforced Owner/Admin/Staff authentication. Preserve all products, inventory, sales, income, expenses, orders, photos, and history; credential/PIN resets must never alter business data.`
+
+
+## 12. Repair branch status — 2026-12-30
+
+**Working branch:** `repair/integration-audit-fixes`  
+**Review PR:** https://github.com/inetwifi/INET-CARENDERIA/pull/14  
+**Status:** Repair in progress; do not merge or deploy until validation and owner review are complete.
+
+### Changes currently staged on the repair branch
+- Added the Node API entry point, Staff purchase-order router, and additive Staff/purchasing schema migration from the feature branch for controlled review.
+- Added backend package scripts and a Node 22 GitHub Actions syntax-validation workflow.
+- Corrected the `express-rate-limit` named import in the API and Staff auth router.
+- Removed `cost_price` from the Staff Master List API response; Staff should not receive inventory price/cost fields.
+- Added receipt-batch idempotency so retrying the same receipt submission does not apply inventory increases twice.
+- Added a remaining-quantity check to prevent a receipt from exceeding the approved/requested quantity.
+- Changed the Render Blueprint to require owner-supplied Neon Auth base/JWKS URLs instead of embedding an unverified project endpoint.
+
+### Verification status and blockers
+- GitHub Actions backend validation was queued at the last check; a passing result has not yet been confirmed.
+- The backend migration has NOT been applied to the shared/production database.
+- The live Render service has NOT been redeployed or reconfigured.
+- The Staff purchase-order frontend is not yet connected to these API endpoints.
+- Customer orders remain browser-local; central order submission and cross-device visibility are not implemented.
+- The IndexedDB outbox remains unconnected to a sync processor/API; offline queued records are not yet centrally synchronized.
+- Admin/Staff/Customer end-to-end authorization, POS, inventory, reports, restore, and mobile acceptance tests remain outstanding.
+- Confirm the Neon Auth endpoints and DATABASE_URL belong to the intended INET CARENDERIA database before any deployment or migration. Do not reuse another INET project database.
+
+### Data safety
+No production database migration, live deployment, business-record update, or branch merge has been performed as part of this repair work. Keep the approved dashboard design and existing business data intact.
