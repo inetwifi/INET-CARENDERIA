@@ -174,7 +174,7 @@ export function createBusinessRouter({ pool, authenticate, requireAdmin, require
         join inventory_items ii on ii.id=ri.inventory_item_id
         join lateral (select accepted_quantity from stock_request_reviews rr where rr.request_item_id=ri.id order by rr.reviewed_at desc,rr.id desc limit 1) latest on true
         where ri.request_id=$1 order by ri.inventory_item_id for update of ii`,[req.params.id]);
-      if(!items.rowCount||items.some(x=>x.transferred)){await db.query("rollback");return res.status(409).json({error:"No reviewed items found, or this request has already been transferred."});}
+      if(!items.rowCount||items.rows.some(x=>x.transferred)){await db.query("rollback");return res.status(409).json({error:"No reviewed items found, or this request has already been transferred."});}
       const positive=items.filter(x=>Number(x.accepted_quantity)>0);
       const insufficient=positive.find(x=>Number(x.on_hand||0)<Number(x.accepted_quantity));
       if(insufficient){await db.query("rollback");return res.status(409).json({error:"Insufficient stock for "+insufficient.item_name_snapshot+". No inventory was changed."});}
@@ -185,7 +185,6 @@ export function createBusinessRouter({ pool, authenticate, requireAdmin, require
         await db.query("insert into inventory_movements(inventory_item_id,movement_type,quantity_delta,unit_snapshot,source_type,source_id,reason,actor_id) values($1,'staff_transfer',$2 * -1,$3,'stock_request',$4,$5,$6::text)",[item.inventory_item_id,amount,item.current_unit||item.unit,req.params.id,reason||"Explicit Admin staff stock transfer",req.auth.userId]);
         await db.query("insert into activity_logs(actor_id,action,entity_type,entity_id,after_data,reason) values($1,'staff_stock_request_issued','inventory_item',$2,$3::jsonb,$4)",[req.auth.userId,item.inventory_item_id,JSON.stringify({requestId:req.params.id,requestItemId:item.request_item_id,quantityBefore:current,quantityAfter:after,quantityIssued:amount,staffAccountId:request.rows[0].staff_account_id}),reason||"Explicit Admin staff stock transfer"]);
       }
-      await db.query("update stock_requests set status='issued' where id=$1",[req.params.id]);
       await db.query("commit");
       res.json({ok:true,status:"issued",inventoryChanged:positive.length>0,itemsTransferred:positive.length});
     }catch(e){await db.query("rollback");next(e);}finally{db.release();}
