@@ -51,7 +51,7 @@ export function createBusinessRouter({ pool, authenticate, requireAdmin, require
       }
       for(const x of items) await db.query(`insert into sale_items(sale_id,menu_item_id,item_name_snapshot,quantity,unit_price,line_total)
         values($1,$2,$3,$4,$5,$6)`,[sale.rows[0].id,x.item.id,x.item.name,x.quantity,x.item.selling_price,(x.quantity*Number(x.item.selling_price)).toFixed(2)]);
-      await db.query("insert into staff_security_events(staff_id,event_type,event_detail) values($1,'pos_sale_recorded',$2::jsonb)",
+      await db.query("insert into staff_security_events(staff_id,event_type,details) values($1,'pos_sale_recorded',$2::jsonb)",
         [req.staff.id,JSON.stringify({saleId:sale.rows[0].id,transactionNo})]);
       await db.query("commit");
       res.status(201).json({sale:sale.rows[0],items:items.map(x=>({name:x.item.name,quantity:x.quantity,unitPrice:x.item.selling_price,lineTotal:(x.quantity*Number(x.item.selling_price)).toFixed(2)}))});
@@ -135,7 +135,7 @@ export function createBusinessRouter({ pool, authenticate, requireAdmin, require
         for(const item of items.rows){
           const amount=Number(item.quantity),current=Number(item.on_hand||0);
           await db.query("update inventory_items set quantity=$2,updated_by=$3,updated_at=now() where id=$1",[item.inventory_item_id,current-amount,req.auth.userId]);
-          await db.query("insert into inventory_movements(inventory_item_id,movement_type,quantity,unit,reference_type,reference_id,reason,actor_id) values($1,'staff_transfer',$2,$3,'stock_request',$4,$5,$6)",[item.inventory_item_id,amount,item.current_unit||item.unit,req.params.id,reason||"Approved staff stock request",req.auth.userId]);
+          await db.query("insert into inventory_movements(inventory_item_id,movement_type,quantity_delta,unit_snapshot,source_type,source_id,reason,actor_id) values($1,'staff_transfer',$2 * -1,$3,'stock_request',$4,$5,$6::text)",[item.inventory_item_id,amount,item.current_unit||item.unit,req.params.id,reason||"Approved staff stock request",req.auth.userId]);
           await db.query("insert into activity_logs(actor_id,action,entity_type,entity_id,after_data,reason) values($1,'staff_stock_request_issued','inventory_item',$2,$3::jsonb,$4)",[req.auth.userId,item.inventory_item_id,JSON.stringify({requestId:req.params.id,quantityBefore:current,quantityAfter:current-amount,quantityIssued:amount,staffAccountId:request.rows[0].staff_account_id}),reason||"Approved staff stock request"]);
         }
       }
@@ -218,8 +218,8 @@ export function createBusinessRouter({ pool, authenticate, requireAdmin, require
       const current=Number(q.rows[0].quantity||0), next=type==="stock_in"?current+amount:type==="stock_out"?current-amount:amount;
       if(next<0){await db.query("rollback");return res.status(409).json({error:"Insufficient stock."});}
       await db.query("update inventory_items set quantity=$2,updated_by=$3,updated_at=now() where id=$1",[q.rows[0].id,next,req.auth.userId]);
-      await db.query(`insert into inventory_movements(inventory_item_id,movement_type,quantity,unit,reason,actor_id)
-        values($1,$2,$3,$4,$5,$6)`,[q.rows[0].id,type,amount,q.rows[0].unit||"unit",reason,req.auth.userId]);
+      await db.query(`insert into inventory_movements(inventory_item_id,movement_type,quantity_delta,unit_snapshot,reason,actor_id)
+        values($1,$2,case when $2='stock_in' then $3 else case when $2='stock_out' then -$3 else $3-$7 end end,$4,$5,$6::text)`,[q.rows[0].id,type,amount,q.rows[0].unit||"unit",reason,req.auth.userId,current]);
       await db.query("insert into activity_logs(actor_id,action,entity_type,entity_id,after_data,reason) values($1,$2,'inventory_item',$3,$4::jsonb,$5)",
         [req.auth.userId,type,q.rows[0].id,JSON.stringify({quantity:next}),reason]);
       await db.query("commit");res.json({ok:true,quantity:next});
