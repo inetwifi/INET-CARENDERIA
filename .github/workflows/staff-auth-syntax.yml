@@ -79,9 +79,19 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin "$GITHUB_REF_NAME"
+          remote_sha="$(git rev-parse "origin/$GITHUB_REF_NAME")"
+          if [ "$remote_sha" != "$GITHUB_SHA" ]; then
+            echo "::notice::Skipping stale bundle publish because the branch advanced during this workflow. The newer commit will build its own bundle."
+            exit 0
+          fi
           git add neon/functions/api/build/function.zip.b64 admin-auth-client.bundle.js
+          if git diff --cached --quiet; then
+            echo "Generated bundle is already up to date."
+            exit 0
+          fi
           git commit -m "ci: prepare Neon API deployment bundle"
-          git push
+          git push origin "HEAD:$GITHUB_REF_NAME"
 
   api-smoke:
     if: github.event_name == 'push'
