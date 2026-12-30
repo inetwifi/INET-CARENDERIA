@@ -53,6 +53,11 @@ jobs:
           grep -q 'admin/stock-requests/:id/review' backend/business-router.mjs
           grep -q 'Insufficient stock' backend/business-router.mjs
           grep -q 'staff_transfer' backend/business-router.mjs
+          # Existing production schema compatibility: audit and inventory ledger column names.
+          grep -Fq 'staff_security_events(staff_id,event_type,details)' backend/business-router.mjs
+          grep -Fq 'inventory_movements(inventory_item_id,movement_type,quantity_delta,unit_snapshot,source_type,source_id,reason,actor_id)' backend/business-router.mjs
+          grep -Fq 'inventory_movements(inventory_item_id,movement_type,quantity_delta,unit_snapshot,reason,actor_id)' backend/business-router.mjs
+          grep -Fq 'quantity_delta' database/migrations/20261229_pos_v3_additive.sql
           grep -q 'Origin not allowed' backend/server.mjs
           grep -Fq 'Authorization,Content-Type,Idempotency-Key,X-Admin-PIN-Session' backend/server.mjs
           grep -q 'express.json({ limit: "256kb"' backend/server.mjs
