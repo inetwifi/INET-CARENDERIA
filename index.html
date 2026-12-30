@@ -640,6 +640,7 @@ body.customer-mode #store .welcome{margin-top:0!important}
 .inet-forgot{display:block;background:transparent;color:#14271b;margin:9px auto 0;padding:9px 12px;font-size:16px;font-weight:800}
 .inet-login-security{display:block;text-align:center;color:#68766d;font-size:10px;margin-top:8px}
 .inet-reset-panel{margin-top:12px;padding-top:12px;border-top:1px solid #dfe8e1}
+.inet-pin-panel{margin-top:14px;padding:20px;border:1px solid #dce7de;border-radius:18px;background:#f7fbf7;text-align:center}.inet-pin-panel[hidden]{display:none!important}.inet-pin-icon{font-size:34px;margin-bottom:6px}.inet-pin-panel h2{margin:5px 0;color:#064b2b;font-size:21px}.inet-pin-panel>p{color:#68766d;font-size:13px}.inet-pin-input{text-align:center!important;letter-spacing:12px!important;font-size:25px!important;font-weight:800!important;max-width:100%!important}.inet-pin-panel .inet-login-submit{width:100%;margin-top:8px}.inet-pin-panel .inet-forgot{margin-top:8px}
 .inet-login-food{height:92px;margin:10px auto 0;width:min(90%,310px);border-radius:50% 50% 18px 18px;background:radial-gradient(ellipse at center,#fff 0 53%,#d7d8c9 54% 60%,transparent 61%);display:flex;align-items:center;justify-content:center;gap:9px;font-size:38px;filter:drop-shadow(0 5px 3px #001b0d66)}
 @media(max-height:700px){.inet-login-phone{min-height:0;padding:14px 14px 8px}.inet-login-brand{padding:4px 4px 10px}.inet-login-mark{width:58px;height:58px;font-size:34px;margin-bottom:7px}.inet-login-brand h1{font-size:22px}.inet-login-brand p{margin-top:4px}.inet-login-tab{min-height:50px}.inet-login-input{height:48px!important}.inet-login-submit{min-height:52px;margin-top:12px}.inet-login-food{height:58px;font-size:27px}}
 </style>
@@ -726,6 +727,16 @@ body.customer-mode #store .welcome{margin-top:0!important}
    <button id="adminLoginButton" class="inet-login-submit" type="button" onclick="inetAdminSignIn()">LOGIN</button>
    <button type="button" class="inet-forgot" onclick="inetRequestOwnerPasswordReset()">Forgot Password?</button>
    <div id="ownerPasswordResetPanel" hidden class="inet-reset-panel"><h3>Reset Owner Password</h3><p class="muted">Magpapadala kami ng 6-digit reset code sa verified Owner email.</p><label>Owner email</label><input id="ownerResetEmail" class="field" type="email" value="inetwifisantillan@gmail.com" readonly style="width:100%;margin:5px 0 10px"><button type="button" id="ownerResetSendButton" style="width:100%" onclick="inetRequestOwnerPasswordReset()">Send reset code</button><div id="ownerResetOtpPanel" hidden style="margin-top:12px"><label>6-digit reset code</label><input id="ownerResetOtp" class="field" inputmode="numeric" maxlength="6" autocomplete="one-time-code" style="width:100%;margin:5px 0 10px"><label>New password (minimum 10 characters)</label><input id="ownerResetPassword" class="field" type="password" autocomplete="new-password" style="width:100%;margin:5px 0 10px"><label>Confirm new password</label><input id="ownerResetPasswordConfirm" class="field" type="password" autocomplete="new-password" style="width:100%;margin:5px 0 10px"><button type="button" id="ownerResetConfirmButton" style="width:100%" onclick="inetCompleteOwnerPasswordReset()">Save new password</button></div></div>
+   <div id="adminPinPanel" class="inet-pin-panel" hidden>
+    <div class="inet-pin-icon">🔐</div>
+    <h2 id="adminPinTitle">Admin Security PIN</h2>
+    <p id="adminPinDescription">Enter your six-digit PIN to continue.</p>
+    <label class="inet-login-label" for="adminPinInput">Six-digit PIN</label>
+    <input id="adminPinInput" class="field inet-login-input inet-pin-input" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" placeholder="••••••">
+    <p id="adminPinMessage" class="inet-login-message" role="status" aria-live="polite"></p>
+    <button id="adminPinSubmit" class="inet-login-submit" type="button" onclick="inetSubmitAdminPin()">VERIFY PIN</button>
+    <button id="adminPinCancel" type="button" class="inet-forgot" onclick="inetCancelAdminPin()">Cancel and sign out</button>
+   </div>
    <small class="inet-login-security">Secure access • Owner/Admin account verification</small>
   </div>
   <div class="inet-login-food" aria-hidden="true"><span>🍗</span><span>🍛</span><span>🥘</span><span>🍤</span></div>
