@@ -36,3 +36,12 @@ Updated the legacy stock-request approval handler so Admin approval no longer in
 A regression test was added to assert that legacy Admin approval of a stock request cannot increase on-hand inventory. GitHub Actions run #27 completed successfully on commit `8aa2744bd391736363c98c940d8d288a17db8368`; all 6 tests passed, including this regression test. Customer orders remain local-browser records, the IndexedDB outbox has no complete sender/retry/acknowledgement pipeline, and the Staff purchase endpoints are not wired into the Staff/Admin UI.
 
 Latest confirmed validation: GitHub Actions run #27 passed. `npm run check` succeeded; `npm test` passed 6 tests, 0 failed.
+
+
+## Approved V3 dashboard redesign — 2026-12-30
+- Applied the owner-approved forest-green/cream dashboard refresh to the existing Admin dashboard in `index.html`.
+- Retained live DOM binding IDs and existing `renderDash()` data flow; no KPI figures were hardcoded into the dashboard.
+- Retained the Admin-only and Staff-only module classes, Customer storefront as a separate page, and the existing role-based navigation logic.
+- Added dashboard contract tests for metric/panel IDs, module labels, role visibility markers, and Customer storefront separation. CI path filters now include `index.html`; `npm run check` also syntax-checks the new test file.
+- Static source inspection passed. Browser/mobile acceptance and real authentication/authorization E2E tests are still outstanding; no claim of full UI validation is made.
+- No production deploy, merge, database migration, or production data change was performed.
