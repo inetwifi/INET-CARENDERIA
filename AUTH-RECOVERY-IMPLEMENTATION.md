@@ -73,3 +73,13 @@ No Forgot Password or Forgot PIN route may invoke a business-data reset or resto
 
 ## Current implementation status
 No production login, PIN challenge, OTP delivery, SMS provider, server-side authorization API, or tested backup/restore has been implemented by this blueprint. The existing static app remains a demo until these components are built and verified.
+
+
+## 2026-12-30 development checkpoint — Owner/Admin PIN gate
+- Added additive migration `database/migrations/20261230_admin_pin_security.sql` for separate PIN credentials, short-lived challenges, verified PIN sessions, and append-only security events. It does not alter business tables.
+- Added `backend/admin-pin-router.mjs`: six-digit PIN enrollment, five-minute one-use challenge, scrypt PIN hash, failed-attempt counter, 15-minute lockout after five failures, eight-hour PIN session, and session revocation.
+- Updated `backend/server.mjs`: Admin and Owner protected API middleware now requires a valid `X-Admin-PIN-Session` in addition to the verified Neon Auth identity.
+- Updated `admin-auth-client.js`: after email/password sign-in, first-time users are prompted to enroll a PIN; returning users must pass a PIN challenge before the Admin portal opens. The PIN session is held in memory and sent to protected API requests.
+- PIN reset/recovery is intentionally not implemented in this phase. Existing PIN cannot be replaced through enrollment; it requires a separate verified recovery design.
+- The new migration is wired into the disposable PostgreSQL CI migration test and runs twice for retry-safety.
+- This is development-branch work only. It is not proof of production deployment or live Neon migration. Test the browser flow and Render API deployment separately before any cutover.
