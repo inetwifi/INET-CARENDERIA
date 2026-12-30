@@ -8,10 +8,21 @@ alter table public.stock_requests alter column staff_id drop not null;
 alter table public.stock_requests add column if not exists staff_account_id uuid references public.staff_accounts(id);
 -- Production has the request_no sequence but no column default; Staff inserts omit request_no.
 create sequence if not exists public.stock_requests_request_no_seq;
-alter table public.stock_requests alter column request_no
-  set default nextval('public.stock_requests_request_no_seq'::regclass);
-alter sequence public.stock_requests_request_no_seq
-  owned by public.stock_requests.request_no;
+do $request_no_default$
+begin
+  -- The clean baseline uses IDENTITY; production uses a plain bigint + existing sequence.
+  -- Only install a DEFAULT when the column is not already an identity column.
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='stock_requests'
+      and column_name='request_no' and is_identity='YES'
+  ) then
+    alter table public.stock_requests alter column request_no
+      set default nextval('public.stock_requests_request_no_seq'::regclass);
+    alter sequence public.stock_requests_request_no_seq
+      owned by public.stock_requests.request_no;
+  end if;
+end $request_no_default$;
 select setval(
   'public.stock_requests_request_no_seq'::regclass,
   coalesce((select max(request_no) from public.stock_requests), 1),
