@@ -88,8 +88,12 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f database/migrations/20261229_pos_v3_additive.sql
           psql -v ON_ERROR_STOP=1 -f database/migrations/20261230_admin_pin_security.sql
           psql -v ON_ERROR_STOP=1 -f database/migrations/20261230_admin_pin_recovery.sql
+          psql -v ON_ERROR_STOP=1 -f database/migrations/20261230_admin_pin_recovery_event.sql
+          psql -v ON_ERROR_STOP=1 -c "select 1/CASE WHEN pg_get_constraintdef(oid) LIKE '%pin_recovery_verified%' THEN 1 ELSE 0 END FROM pg_constraint WHERE conname = 'admin_pin_security_events_event_type_check'"
           # Re-run the additive migration to verify retry safety.
           psql -v ON_ERROR_STOP=1 -f database/migrations/20261229_pos_v3_additive.sql
           psql -v ON_ERROR_STOP=1 -f database/migrations/20261230_admin_pin_security.sql
           psql -v ON_ERROR_STOP=1 -f database/migrations/20261230_admin_pin_recovery.sql
+          psql -v ON_ERROR_STOP=1 -f database/migrations/20261230_admin_pin_recovery_event.sql
+          psql -v ON_ERROR_STOP=1 -c "select 1/CASE WHEN pg_get_constraintdef(oid) LIKE '%pin_recovery_verified%' THEN 1 ELSE 0 END FROM pg_constraint WHERE conname = 'admin_pin_security_events_event_type_check'"
           psql -v ON_ERROR_STOP=1 -c "select conname from pg_constraint where conname in ('stock_request_staff_exactly_one','sales_cashier_exactly_one','app_users_role_check')"
