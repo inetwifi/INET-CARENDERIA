@@ -174,8 +174,10 @@ export function createBusinessRouter({ pool, authenticate, requireAdmin, require
         join inventory_items ii on ii.id=ri.inventory_item_id
         join lateral (select accepted_quantity from stock_request_reviews rr where rr.request_item_id=ri.id order by rr.reviewed_at desc,rr.id desc limit 1) latest on true
         where ri.request_id=$1 order by ri.inventory_item_id for update of ii`,[req.params.id]);
-      if(!items.rowCount||items.rows.some(x=>x.transferred)){await db.query("rollback");return res.status(409).json({error:"No reviewed items found, or this request has already been transferred."});}
+      if(!items.rowCount){await db.query("rollback");return res.status(409).json({error:"No reviewed items found."});}
       const positive=items.rows.filter(x=>Number(x.accepted_quantity)>0);
+      if(!positive.length){await db.query("rollback");return res.status(409).json({error:"No accepted stock quantity is available to transfer."});}
+      if(positive.some(x=>x.transferred)){await db.query("rollback");return res.status(409).json({error:"This request has already been transferred."});}
       const insufficient=positive.find(x=>Number(x.on_hand||0)<Number(x.accepted_quantity));
       if(insufficient){await db.query("rollback");return res.status(409).json({error:"Insufficient stock for "+insufficient.item_name_snapshot+". No inventory was changed."});}
       for(const item of positive){
