@@ -280,7 +280,7 @@ window.inetAdminLoadStockRequests=async()=>{
           catch(error){message.textContent=error.message||"Unable to reject request.";reject.disabled=false;}
         });
         actions.append(review,reject);
-      }else if(request.status==="approved" && !items.some(item=>item.transferred)){
+      }else if(request.status==="approved" && items.some(item=>Number(item.acceptedQuantity)>0 && !item.transferred)){
         const transfer=adminOrderNode("button","Transfer accepted stock");transfer.type="button";
         transfer.addEventListener("click",async()=>{
           const reason=window.prompt("Transfer note (optional):","Admin-approved staff stock issue");if(reason===null)return;
@@ -290,7 +290,7 @@ window.inetAdminLoadStockRequests=async()=>{
         });
         actions.append(transfer);
       }else{
-        actions.append(adminOrderNode("span",items.length && items.every(item=>item.transferred)?"Transfer completed · Main Inventory updated":"No further action · "+request.status,"status"));
+        actions.append(adminOrderNode("span",request.status==="approved" && !items.some(item=>Number(item.acceptedQuantity)>0)?"Approved · No stock quantity accepted":items.some(item=>Number(item.acceptedQuantity)>0) && items.filter(item=>Number(item.acceptedQuantity)>0).every(item=>item.transferred)?"Transfer completed · Main Inventory updated":"No further action · "+request.status,"status"));
       }
       card.append(actions);root.append(card);
     }
