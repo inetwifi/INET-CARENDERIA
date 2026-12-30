@@ -339,7 +339,15 @@ test("Explicit Admin transfer deducts only reviewed quantity and writes ledger a
   assert.equal(s.released(),true);
 });
 
-test("Admin cannot transfer an approved request with zero accepted quantity",async()=>{\n  const s=setupStockRequestRouter({mode:"transfer",status:"approved",acceptedQuantity:0}),r=await transferStockRequest(s.app);\n  assert.equal(r.status,409);\n  assert.equal(s.calls.some(x=>x.sql.startsWith("update inventory_items")),false);\n  assert.equal(s.calls.filter(x=>x.sql==="rollback").length,1);\n  assert.equal(s.released(),true);\n});\n\ntest("Insufficient stock during explicit transfer rolls back without inventory changes",async()=>{
+test("Admin cannot transfer an approved request with zero accepted quantity",async()=>{
+  const s=setupStockRequestRouter({mode:"transfer",status:"approved",acceptedQuantity:0}),r=await transferStockRequest(s.app);
+  assert.equal(r.status,409);
+  assert.equal(s.calls.some(x=>x.sql.startsWith("update inventory_items")),false);
+  assert.equal(s.calls.filter(x=>x.sql==="rollback").length,1);
+  assert.equal(s.released(),true);
+});
+
+test("Insufficient stock during explicit transfer rolls back without inventory changes",async()=>{
   const s=setupStockRequestRouter({mode:"transfer",status:"approved",onHand:3}),r=await transferStockRequest(s.app);
   assert.equal(r.status,409);
   assert.equal(s.calls.some(x=>x.sql.startsWith("update inventory_items")),false);
