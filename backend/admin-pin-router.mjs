@@ -54,7 +54,7 @@ export function createAdminPinRouter({ pool, authenticate }) {
 
   router.post("/auth/admin-pin/challenge", async (req, res, next) => {
     try {
-      const q = await pool.query("select locked_until from admin_pin_credentials where user_id=$1", [req.auth.userId]);
+      const q = await pool.query("select p.locked_until from admin_pin_credentials p join app_users u on u.id=p.user_id where p.user_id=$1 and u.active=true and u.role in ('owner','admin')", [req.auth.userId]);
       if (!q.rowCount) return res.status(409).json({ error: "Admin PIN enrollment is required." });
       if (q.rows[0].locked_until && new Date(q.rows[0].locked_until) > new Date())
         return res.status(423).json({ error: "PIN temporarily locked. Try again after the lockout period." });
