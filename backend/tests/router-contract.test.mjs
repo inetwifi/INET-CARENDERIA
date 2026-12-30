@@ -63,3 +63,32 @@ test("Staff activation rejects weak credentials and malformed PIN", async () => 
     assert.equal(response.status, 400);
   });
 });
+
+test("Staff purchase history response does not select master cost snapshot", async () => {
+  const statements = [];
+  const pool = {
+    async query(sql, params) {
+      statements.push(String(sql));
+      if (String(sql).includes("staff_auth_sessions")) {
+        return { rows: [{ id: "staff-1", registered_name: "Test Staff" }], rowCount: 1 };
+      }
+      return { rows: [], rowCount: 0 };
+    },
+    async connect() { throw new Error("Unexpected database transaction."); }
+  };
+  const app = express();
+  app.use(express.json());
+  app.use(createStaffPurchaseRouter({ pool, requireAdmin: (_req,res) => res.status(401).end() }));
+  const server = await new Promise(resolve => { const s=app.listen(0,"127.0.0.1",()=>resolve(s)); });
+  try {
+    const response = await fetch("http://127.0.0.1:"+server.address().port+"/staff/purchase-orders", {
+      headers: { authorization: "Bearer test-session" }
+    });
+    assert.equal(response.status, 200);
+    const query = statements.find(x => x.includes("staff_purchase_orders"));
+    assert.ok(query);
+    assert.equal(query.includes("master_price_snapshot"), false);
+  } finally {
+    await new Promise((resolve,reject)=>server.close(e=>e?reject(e):resolve()));
+  }
+});
