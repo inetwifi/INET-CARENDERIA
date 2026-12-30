@@ -1,0 +1,30 @@
+name: INET CARENDERIA backend validation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - "render.yaml"
+  push:
+    branches: ["repair/integration-audit-fixes"]
+    paths:
+      - "backend/**"
+      - "render.yaml"
+
+jobs:
+  backend-check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm install --package-lock-only
+      - run: npm ci
+      - run: npm run check
