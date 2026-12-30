@@ -35,10 +35,13 @@ jobs:
         run: |
           node --check backend/server.mjs
           node --check backend/staff-auth-router.mjs
+          node --check backend/admin-pin-router.mjs
           node --check backend/business-router.mjs
       - name: Confirm required API safeguards exist
         run: |
           grep -q 'jwtVerify' backend/server.mjs
+          grep -q 'verifyAdminPinSession' backend/server.mjs
+          grep -q 'admin_pin_sessions' backend/admin-pin-router.mjs
           grep -q 'requireAdmin' backend/server.mjs
           grep -q 'Origin not allowed' backend/server.mjs
           grep -q 'express.json({ limit: "256kb"' backend/server.mjs
@@ -72,6 +75,8 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f database/schema.sql
           psql -v ON_ERROR_STOP=1 -f database/migrations/20261222_staff_auth.sql
           psql -v ON_ERROR_STOP=1 -f database/migrations/20261229_pos_v3_additive.sql
+          psql -v ON_ERROR_STOP=1 -f database/migrations/20261230_admin_pin_security.sql
           # Re-run the additive migration to verify retry safety.
           psql -v ON_ERROR_STOP=1 -f database/migrations/20261229_pos_v3_additive.sql
+          psql -v ON_ERROR_STOP=1 -f database/migrations/20261230_admin_pin_security.sql
           psql -v ON_ERROR_STOP=1 -c "select conname from pg_constraint where conname in ('stock_request_staff_exactly_one','sales_cashier_exactly_one','app_users_role_check')"
