@@ -218,6 +218,8 @@ function setupStockRequestRouter({ mode = "submit", failAt = null, onHand = 12, 
         return { rowCount: 1, rows: [{ id: itemId, name: "Rice", unit: "kg" }] };
       if (normalized.startsWith("insert into stock_requests("))
         return { rowCount: 1, rows: [{ id: stockRequestId, request_no: 12, status: "pending", created_at: "2026-12-30T00:00:00Z" }] };
+      if (normalized.startsWith("select id,status from stock_requests"))
+        return { rowCount: 1, rows: [{ id: stockRequestId, status, staff_account_id: actorId }] };
       if (normalized.startsWith("select id,status,staff_account_id from stock_requests"))
         return { rowCount: 1, rows: [{ id: stockRequestId, status, staff_account_id: actorId }] };
       if (normalized.startsWith("select id,quantity from stock_request_items"))
