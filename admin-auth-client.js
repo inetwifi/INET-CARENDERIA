@@ -79,7 +79,7 @@ window.inetSubmitAdminPin = async () => {
   if (busy) return;
   const pin = String(el("adminPinInput").value || "");
   const message = el("adminPinMessage");
-  if (!/^\\d{6}$/.test(pin)) { message.textContent = "Enter exactly six digits."; return; }
+  if (!/^\d{6}$/.test(pin)) { message.textContent = "Enter exactly six digits."; return; }
   if (adminPinNeedsEnrollment && pin !== String(el("adminPinConfirm").value || "")) {
     message.textContent = "PIN entries do not match."; return;
   }
