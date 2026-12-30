@@ -29,7 +29,7 @@ app.use((req, res, next) => {
     res.setHeader("Access-Control-Allow-Credentials", "false");
   }
   res.setHeader("Access-Control-Allow-Methods", "GET,POST,PATCH,DELETE,OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Authorization,Content-Type,X-Admin-PIN-Session");
+  res.setHeader("Access-Control-Allow-Headers", "Authorization,Content-Type,Idempotency-Key,X-Admin-PIN-Session");
   if (req.method === "OPTIONS") return res.status(204).end();
   next();
 });
