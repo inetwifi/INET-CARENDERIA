@@ -28378,7 +28378,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         const inputs = [];
         for (const item of items) {
           const line = adminOrderNode("div", void 0, "formgrid");
-          line.append(adminOrderNode("div", item.name + " \xB7 Requested: " + item.quantity + " " + (item.unit || "unit")));
+          line.append(adminOrderNode("div", item.name + " \xB7 Requested: " + item.quantity + " " + (item.unit || "unit") + (item.acceptedQuantity != null ? " \xB7 Accepted: " + item.acceptedQuantity : "") + (item.transferred ? " \xB7 TRANSFERRED" : "")));
           const qtyInput = adminOrderNode("input");
           qtyInput.type = "number";
           qtyInput.min = "0";
@@ -28425,7 +28425,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
             }
           });
           actions.append(review, reject);
-        } else if (request.status === "approved") {
+        } else if (request.status === "approved" && !items.some((item) => item.transferred)) {
           const transfer = adminOrderNode("button", "Transfer accepted stock");
           transfer.type = "button";
           transfer.addEventListener("click", async () => {
@@ -28442,7 +28442,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
           });
           actions.append(transfer);
         } else {
-          actions.append(adminOrderNode("span", "No further action \xB7 " + request.status, "status"));
+          actions.append(adminOrderNode("span", items.length && items.every((item) => item.transferred) ? "Transfer completed \xB7 Main Inventory updated" : "No further action \xB7 " + request.status, "status"));
         }
         card.append(actions);
         root.append(card);
