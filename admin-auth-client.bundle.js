@@ -28013,6 +28013,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   var busy = false;
   var lastOneTimeCode = "";
   var pendingOwnerPassword = "";
+  var adminPinSession = "";
   var el = (id) => document.getElementById(id);
   var say = (value) => {
     const node3 = el("adminAuthMessage");
@@ -28059,9 +28060,44 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     adminIdentity = { ...data.user, token };
     return adminIdentity;
   }
+  async function adminPinRequest(path, body) {
+    const session = await authClient.getSession();
+    const token = session.data?.session?.token;
+    if (!token) throw new Error("Sign in again to continue.");
+    const response = await fetch(API_BASE_URL + path, {
+      method: "POST",
+      headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+      credentials: "omit",
+      body: JSON.stringify(body || {})
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "Admin PIN verification failed.");
+    return data;
+  }
+  async function verifyOrEnrollAdminPin() {
+    const statusResponse = await fetch(API_BASE_URL + "/auth/admin-pin/status", {
+      headers: { Authorization: "Bearer " + (await authClient.getSession()).data?.session?.token },
+      credentials: "omit"
+    });
+    const status = await statusResponse.json().catch(() => ({}));
+    if (!statusResponse.ok) throw new Error(status.error || "Unable to check Admin PIN status.");
+    if (!status.enrolled) {
+      const pin2 = window.prompt("FIRST-TIME ADMIN PIN SETUP\\nCreate a six-digit PIN:");
+      if (!pin2) throw new Error("PIN setup is required before opening the Admin Dashboard.");
+      const confirm = window.prompt("Confirm your new six-digit Admin PIN:");
+      if (pin2 !== confirm) throw new Error("PIN entries do not match.");
+      await adminPinRequest("/auth/admin-pin/enroll", { pin: pin2 });
+    }
+    const pin = window.prompt("ADMIN SECURITY\\nEnter your six-digit PIN:");
+    if (!pin) throw new Error("Admin PIN verification is required.");
+    const challenge = await adminPinRequest("/auth/admin-pin/challenge", {});
+    const verified = await adminPinRequest("/auth/admin-pin/verify", { challengeToken: challenge.challengeToken, pin });
+    adminPinSession = verified.adminPinSession;
+    return adminPinSession;
+  }
   async function api(path, method = "GET", body) {
     const admin = await getVerifiedAdmin();
-    const headers = { Authorization: "Bearer " + admin.token };
+    const headers = { Authorization: "Bearer " + admin.token, "X-Admin-PIN-Session": adminPinSession || admin.adminPinSession || "" };
     const options = { method, headers, credentials: "omit" };
     if (body !== void 0) {
       headers["Content-Type"] = "application/json";
@@ -28073,6 +28109,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return data;
   }
   function setAdminPortal(user) {
+    adminPinSession = user.adminPinSession || adminPinSession;
     adminIdentity = user;
     const query = new URLSearchParams(window.location.search);
     if (query.get("customer") === "1" || query.get("staff") === "1") {
@@ -28108,6 +28145,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   }
   function clearAdminPortal() {
     adminIdentity = null;
+    adminPinSession = "";
     const role2 = el("role");
     const option = [...role2.options].find((o) => o.value === "Admin");
     if (option) option.remove();
@@ -28146,8 +28184,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       const result = await authClient.signIn.email({ email: email3, password });
       if (result.error) throw new Error(result.error.message || "Sign-in failed.");
       const admin = await getVerifiedAdmin();
+      say("Password verified. Checking Admin PIN...");
+      await verifyOrEnrollAdminPin();
       el("adminLoginPassword").value = "";
-      setAdminPortal(admin);
+      setAdminPortal({ ...admin, adminPinSession });
     } catch (error62) {
       say(error62.message || "Sign-in failed.");
     } finally {
@@ -28156,6 +28196,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
   };
   window.inetAdminSignOut = async () => {
+    try {
+      if (adminPinSession) await adminPinRequest("/auth/admin-pin/logout", { adminPinSession });
+    } catch (error62) {
+      console.warn("Admin PIN logout:", error62);
+    }
     try {
       await authClient.signOut();
     } catch (error62) {
@@ -28304,7 +28349,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "Owner activation failed.");
       pendingOwnerPassword = "";
-      setAdminPortal({ ...data.user, token: session.token });
+      await verifyOrEnrollAdminPin();
+      setAdminPortal({ ...data.user, token: session.token, adminPinSession });
       say("Owner account verified and activated. You now have Admin access.");
     } catch (error62) {
       say(error62.message || "Owner verification failed.");
@@ -28366,7 +28412,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       const session = await authClient.getSession();
       if (session.data?.session?.token) {
         const admin = await getVerifiedAdmin();
-        setAdminPortal(admin);
+        await verifyOrEnrollAdminPin();
+        setAdminPortal({ ...admin, adminPinSession });
       }
     } catch (error62) {
       clearAdminPortal();
