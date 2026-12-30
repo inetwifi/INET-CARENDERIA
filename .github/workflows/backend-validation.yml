@@ -12,6 +12,7 @@ on:
     paths:
       - "backend/**"
       - "render.yaml"
+      - ".github/workflows/backend-validation.yml"
 
 jobs:
   backend-check:
