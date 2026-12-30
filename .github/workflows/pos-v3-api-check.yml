@@ -87,7 +87,21 @@ jobs:
           export PGHOST=127.0.0.1 PGPORT=5432 PGUSER=inet_test PGDATABASE=inet_carenderia_test
           psql -v ON_ERROR_STOP=1 -f database/schema.sql
           psql -v ON_ERROR_STOP=1 -f database/migrations/20261222_staff_auth.sql
+          # Seed representative legacy business rows before the additive POS V3 migration.
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          insert into public.app_users(id,email,display_name,role)
+          values
+            ('10000000-0000-4000-8000-000000000001','legacy-admin@example.test','Legacy Admin','admin'),
+            ('10000000-0000-4000-8000-000000000002','legacy-staff@example.test','Legacy Staff','staff');
+          insert into public.stock_requests(id,staff_id,status,notes)
+          values ('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000002','pending','preserve legacy request');
+          insert into public.sales(id,transaction_no,cashier_id,total,cash_received,change_due)
+          values ('30000000-0000-4000-8000-000000000001','LEGACY-CI-001','10000000-0000-4000-8000-000000000002',100,120,20);
+          SQL
           psql -v ON_ERROR_STOP=1 -f database/migrations/20261229_pos_v3_additive.sql
+          # Confirm pre-existing rows and attribution survive the migration unchanged.
+          psql -v ON_ERROR_STOP=1 -c "select 1/CASE WHEN (select count(*) from public.stock_requests where id='20000000-0000-4000-8000-000000000001' and staff_id='10000000-0000-4000-8000-000000000002' and staff_account_id is null and notes='preserve legacy request')=1 THEN 1 ELSE 0 END"
+          psql -v ON_ERROR_STOP=1 -c "select 1/CASE WHEN (select count(*) from public.sales where id='30000000-0000-4000-8000-000000000001' and cashier_id='10000000-0000-4000-8000-000000000002' and cashier_staff_id is null and total=100 and cash_received=120 and change_due=20)=1 THEN 1 ELSE 0 END"
           psql -v ON_ERROR_STOP=1 -f database/migrations/20261230_admin_pin_security.sql
           psql -v ON_ERROR_STOP=1 -f database/migrations/20261230_admin_pin_recovery.sql
           psql -v ON_ERROR_STOP=1 -f database/migrations/20261230_admin_pin_recovery_event.sql
