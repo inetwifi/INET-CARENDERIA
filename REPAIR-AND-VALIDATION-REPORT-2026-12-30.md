@@ -1,0 +1,26 @@
+# INET CARENDERIA — Repair and Validation Report
+**Date:** 2026-12-30  
+**Branch:** `repair/integration-audit-fixes`  
+**PR:** https://github.com/inetwifi/INET-CARENDERIA/pull/14
+
+## Implemented on the repair branch
+1. Added backend API entry point and Staff purchasing router/schema for review.
+2. Corrected named import usage for `express-rate-limit`.
+3. Added Node 22 syntax-validation workflow and npm scripts.
+4. Removed inventory cost price from the Staff master-item API response.
+5. Added purchase receipt idempotency to prevent duplicate inventory increases when a request is retried.
+6. Added a check preventing received quantities from exceeding remaining approved/requested quantities.
+7. Removed hard-coded Neon Auth endpoint values from the Render Blueprint; owner-confirmed values are now required.
+
+## Not yet verified / incomplete
+- GitHub Actions validation was queued; no passing result confirmed at report time.
+- Staff purchase-order UI is not yet integrated with the new API.
+- Customer orders remain local to the browser/device.
+- Offline outbox has no complete API sync processor.
+- No full Admin/Staff/Customer E2E suite has passed.
+- Database migration is not applied.
+- Render service has not been redeployed or changed.
+- Backup/restore, report export/deletion, and all POS/inventory workflows still require acceptance testing.
+
+## Safety status
+No production database changes, live Render deployment, production business-record edits, or merge to `main` were performed. The repair branch is not production-ready and must not be treated as a completed repair until the outstanding tests pass.
