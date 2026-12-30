@@ -23,3 +23,92 @@ test("invalid quantity and movement type are rejected", () => {
   assert.throws(() => calculateInventoryMovement(2, 0, "stock_in"), /greater than zero/);
   assert.throws(() => calculateInventoryMovement(2, 1, "unknown"), /Unsupported inventory movement type/);
 });
+
+import express from "express";
+import { createBusinessRouter } from "../business-router.mjs";
+
+const itemId = "11111111-1111-4111-8111-111111111111";
+const actorId = "22222222-2222-4222-8222-222222222222";
+
+function setupRouter({ failAt = null, quantity = 10 } = {}) {
+  const calls = [];
+  let released = false;
+  const client = {
+    async query(sql, params = []) {
+      const normalized = String(sql).replace(/\\s+/g, " ").trim();
+      calls.push({ sql: normalized, params });
+      if (normalized.startsWith("select id,quantity,unit from inventory_items"))
+        return { rowCount: 1, rows: [{ id: itemId, quantity, unit: "kg" }] };
+      if (failAt && normalized.startsWith(failAt)) throw new Error("simulated database failure");
+      return { rowCount: 1, rows: [] };
+    },
+    release() { released = true; }
+  };
+  const app = express();
+  app.use(express.json());
+  app.use(createBusinessRouter({
+    pool: { connect: async () => client },
+    authenticate: (_req, _res, next) => next(),
+    requireAdmin: (req, _res, next) => { req.auth = { userId: actorId, role: "admin" }; next(); },
+    requireOwner: (_req, _res, next) => next()
+  }));
+  app.use((error, _req, res, _next) => res.status(500).json({ error: error.message }));
+  return { app, calls, released: () => released };
+}
+
+async function postMovement(app, body) {
+  const server = app.listen(0);
+  try {
+    const response = await fetch(`http://127.0.0.1:${server.address().port}/admin/inventory/${itemId}/movements`, {
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body)
+    });
+    return { status: response.status, body: await response.json() };
+  } finally {
+    await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+  }
+}
+
+const movementPayload = { quantity: 3, movementType: "stock_in", reason: "Received supplier delivery" };
+
+test("inventory route commits quantity, ledger and audit in one transaction", async () => {
+  const s = setupRouter(), r = await postMovement(s.app, movementPayload);
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.body, { ok: true, quantity: 13 });
+  assert.equal(s.calls.filter(x => x.sql === "begin").length, 1);
+  assert.equal(s.calls.filter(x => x.sql === "commit").length, 1);
+  assert.equal(s.calls.filter(x => x.sql === "rollback").length, 0);
+  assert.ok(s.calls.some(x => x.sql.startsWith("update inventory_items")));
+  assert.ok(s.calls.some(x => x.sql.startsWith("insert into inventory_movements")));
+  assert.ok(s.calls.some(x => x.sql.startsWith("insert into activity_logs")));
+  assert.equal(s.released(), true);
+});
+
+test("insufficient stock rolls back before updating inventory", async () => {
+  const s = setupRouter({ quantity: 2 });
+  const r = await postMovement(s.app, { ...movementPayload, movementType: "stock_out" });
+  assert.equal(r.status, 409);
+  assert.equal(s.calls.filter(x => x.sql === "rollback").length, 1);
+  assert.equal(s.calls.filter(x => x.sql === "commit").length, 0);
+  assert.equal(s.calls.some(x => x.sql.startsWith("update inventory_items")), false);
+  assert.equal(s.released(), true);
+});
+
+test("ledger failure rolls back the inventory update", async () => {
+  const s = setupRouter({ failAt: "insert into inventory_movements" });
+  const r = await postMovement(s.app, movementPayload);
+  assert.equal(r.status, 500);
+  assert.equal(s.calls.filter(x => x.sql === "rollback").length, 1);
+  assert.equal(s.calls.filter(x => x.sql === "commit").length, 0);
+  assert.equal(s.released(), true);
+});
+
+test("audit failure rolls back inventory and ledger writes", async () => {
+  const s = setupRouter({ failAt: "insert into activity_logs" });
+  const r = await postMovement(s.app, movementPayload);
+  assert.equal(r.status, 500);
+  assert.equal(s.calls.filter(x => x.sql === "rollback").length, 1);
+  assert.equal(s.calls.filter(x => x.sql === "commit").length, 0);
+  assert.ok(s.calls.some(x => x.sql.startsWith("update inventory_items")));
+  assert.ok(s.calls.some(x => x.sql.startsWith("insert into inventory_movements")));
+  assert.equal(s.released(), true);
+});
