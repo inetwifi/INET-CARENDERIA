@@ -24,6 +24,13 @@ async function verifyPin(pin, encoded) {
 export function createAdminPinRouter({ pool, authenticate }) {
   const router = express.Router();
   router.use(authenticate);
+  // PIN challenges and session tokens must never be cached by browsers or intermediaries.
+  router.use((_req, res, next) => {
+    res.setHeader("Cache-Control", "no-store, max-age=0");
+    res.setHeader("Pragma", "no-cache");
+    res.setHeader("Referrer-Policy", "no-referrer");
+    next();
+  });
   const pinChallengeLimit = rateLimit({
     windowMs: 15 * 60 * 1000,
     limit: 10,
