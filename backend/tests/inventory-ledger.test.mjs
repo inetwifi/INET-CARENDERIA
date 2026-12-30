@@ -354,3 +354,103 @@ test("Admin approval audit failure rolls back stock, ledger and request status",
   assert.equal(s.calls.some(x => x.sql.startsWith("update stock_requests set status")), false);
   assert.equal(s.released(), true);
 });
+
+
+const customerOrderId = "66666666-6666-4666-8666-666666666666";
+
+function setupOrderAdminRouter({ failAt = null, paymentRowCount = 1, statusRowCount = 1 } = {}) {
+  const calls = [];
+  let released = false;
+  const client = {
+    async query(sql, params = []) {
+      const normalized = String(sql).replace(/\\s+/g, " ").trim();
+      calls.push({ sql: normalized, params });
+      if (failAt && normalized.startsWith(failAt)) throw new Error("simulated database failure");
+      if (normalized.startsWith("update customer_orders set status="))
+        return { rowCount: statusRowCount, rows: statusRowCount ? [{ id: customerOrderId, order_no: "ORD-CI-001", status: "accepted", payment_status: "unpaid" }] : [] };
+      if (normalized.startsWith("update customer_orders set payment_status="))
+        return { rowCount: paymentRowCount, rows: paymentRowCount ? [{ id: customerOrderId, order_no: "ORD-CI-001", payment_status: "verified_paid" }] : [] };
+      return { rowCount: 1, rows: [] };
+    },
+    release() { released = true; }
+  };
+  const app = express();
+  app.use(express.json());
+  app.use(createBusinessRouter({
+    pool: { connect: async () => client },
+    authenticate: (_req, _res, next) => next(),
+    requireAdmin: (req, _res, next) => { req.auth = { userId: actorId, role: "admin" }; next(); },
+    requireOwner: (_req, _res, next) => next()
+  }));
+  app.use((error, _req, res, _next) => res.status(500).json({ error: error.message }));
+  return { app, calls, released: () => released };
+}
+
+async function patchOrderStatus(app) {
+  const server = app.listen(0);
+  try {
+    const response = await fetch(`http://127.0.0.1:${server.address().port}/admin/orders/${customerOrderId}/status`, {
+      method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ status: "accepted" })
+    });
+    return { status: response.status, body: await response.json() };
+  } finally {
+    await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+  }
+}
+
+async function verifyOrderPayment(app) {
+  const server = app.listen(0);
+  try {
+    const response = await fetch(`http://127.0.0.1:${server.address().port}/admin/orders/${customerOrderId}/verify-payment`, {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ verificationReference: "BANK-REF-12345" })
+    });
+    return { status: response.status, body: await response.json() };
+  } finally {
+    await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+  }
+}
+
+test("Admin order status and audit log commit in one transaction", async () => {
+  const s = setupOrderAdminRouter(), r = await patchOrderStatus(s.app);
+  assert.equal(r.status, 200);
+  assert.equal(s.calls.filter(x => x.sql === "begin").length, 1);
+  assert.equal(s.calls.filter(x => x.sql === "commit").length, 1);
+  assert.ok(s.calls.some(x => x.sql.startsWith("update customer_orders set status=")));
+  assert.ok(s.calls.some(x => x.sql.startsWith("insert into activity_logs(")));
+  assert.equal(s.released(), true);
+});
+
+test("Order status audit failure rolls back status update", async () => {
+  const s = setupOrderAdminRouter({ failAt: "insert into activity_logs(" }), r = await patchOrderStatus(s.app);
+  assert.equal(r.status, 500);
+  assert.equal(s.calls.filter(x => x.sql === "rollback").length, 1);
+  assert.equal(s.calls.filter(x => x.sql === "commit").length, 0);
+  assert.equal(s.released(), true);
+});
+
+test("Admin payment verification and audit log commit in one transaction", async () => {
+  const s = setupOrderAdminRouter(), r = await verifyOrderPayment(s.app);
+  assert.equal(r.status, 200);
+  assert.equal(s.calls.filter(x => x.sql === "begin").length, 1);
+  assert.equal(s.calls.filter(x => x.sql === "commit").length, 1);
+  assert.ok(s.calls.some(x => x.sql.startsWith("update customer_orders set payment_status=")));
+  assert.ok(s.calls.some(x => x.sql.startsWith("insert into activity_logs(")));
+  assert.equal(s.released(), true);
+});
+
+test("Payment verification audit failure rolls back verified status", async () => {
+  const s = setupOrderAdminRouter({ failAt: "insert into activity_logs(" }), r = await verifyOrderPayment(s.app);
+  assert.equal(r.status, 500);
+  assert.equal(s.calls.filter(x => x.sql === "rollback").length, 1);
+  assert.equal(s.calls.filter(x => x.sql === "commit").length, 0);
+  assert.equal(s.released(), true);
+});
+
+test("Payment cannot be verified twice or when no unpaid order is returned", async () => {
+  const s = setupOrderAdminRouter({ paymentRowCount: 0 }), r = await verifyOrderPayment(s.app);
+  assert.equal(r.status, 409);
+  assert.equal(s.calls.filter(x => x.sql === "rollback").length, 1);
+  assert.equal(s.calls.some(x => x.sql.startsWith("insert into activity_logs(")), false);
+  assert.equal(s.released(), true);
+});
