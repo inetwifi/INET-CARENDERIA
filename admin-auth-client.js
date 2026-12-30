@@ -7,6 +7,7 @@ let adminIdentity = null;
 let busy = false;
 let lastOneTimeCode = "";
 let pendingOwnerPassword = "";
+let adminPinSession = "";
 
 const el = id => document.getElementById(id);
 const say = value => { const node=el("adminAuthMessage"); if(node) node.textContent=value; };
@@ -31,9 +32,44 @@ async function getVerifiedAdmin() {
   adminIdentity = { ...data.user, token };
   return adminIdentity;
 }
+async function adminPinRequest(path, body) {
+  const session = await authClient.getSession();
+  const token = session.data?.session?.token;
+  if (!token) throw new Error("Sign in again to continue.");
+  const response = await fetch(API_BASE_URL + path, {
+    method: "POST",
+    headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+    credentials: "omit",
+    body: JSON.stringify(body || {})
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "Admin PIN verification failed.");
+  return data;
+}
+async function verifyOrEnrollAdminPin() {
+  const statusResponse = await fetch(API_BASE_URL + "/auth/admin-pin/status", {
+    headers: { Authorization: "Bearer " + (await authClient.getSession()).data?.session?.token },
+    credentials: "omit"
+  });
+  const status = await statusResponse.json().catch(() => ({}));
+  if (!statusResponse.ok) throw new Error(status.error || "Unable to check Admin PIN status.");
+  if (!status.enrolled) {
+    const pin = window.prompt("FIRST-TIME ADMIN PIN SETUP\\nCreate a six-digit PIN:");
+    if (!pin) throw new Error("PIN setup is required before opening the Admin Dashboard.");
+    const confirm = window.prompt("Confirm your new six-digit Admin PIN:");
+    if (pin !== confirm) throw new Error("PIN entries do not match.");
+    await adminPinRequest("/auth/admin-pin/enroll", { pin });
+  }
+  const pin = window.prompt("ADMIN SECURITY\\nEnter your six-digit PIN:");
+  if (!pin) throw new Error("Admin PIN verification is required.");
+  const challenge = await adminPinRequest("/auth/admin-pin/challenge", {});
+  const verified = await adminPinRequest("/auth/admin-pin/verify", { challengeToken: challenge.challengeToken, pin });
+  adminPinSession = verified.adminPinSession;
+  return adminPinSession;
+}
 async function api(path, method="GET", body) {
   const admin = await getVerifiedAdmin();
-  const headers = { Authorization: "Bearer " + admin.token };
+  const headers = { Authorization: "Bearer " + admin.token, "X-Admin-PIN-Session": adminPinSession || admin.adminPinSession || "" };
   const options = { method, headers, credentials: "omit" };
   if (body !== undefined) { headers["Content-Type"]="application/json"; options.body=JSON.stringify(body); }
   const response = await fetch(API_BASE_URL + path, options);
@@ -42,6 +78,7 @@ async function api(path, method="GET", body) {
   return data;
 }
 function setAdminPortal(user) {
+  adminPinSession = user.adminPinSession || adminPinSession;
   adminIdentity = user;
   // A verified Admin/Owner session must leave the login gate and open the Admin dashboard.
   const query = new URLSearchParams(window.location.search);
@@ -67,6 +104,7 @@ function setAdminPortal(user) {
 }
 function clearAdminPortal() {
   adminIdentity=null;
+  adminPinSession="";
   const role=el("role");
   const option=[...role.options].find(o=>o.value==="Admin"); if(option) option.remove();
   role.value="Customer"; role.disabled=false; role.dispatchEvent(new Event("change"));
@@ -92,12 +130,15 @@ window.inetAdminSignIn=async()=>{
     const result=await authClient.signIn.email({email,password});
     if(result.error)throw new Error(result.error.message || "Sign-in failed.");
     const admin=await getVerifiedAdmin();
+    say("Password verified. Checking Admin PIN...");
+    await verifyOrEnrollAdminPin();
     el("adminLoginPassword").value="";
-    setAdminPortal(admin);
+    setAdminPortal({...admin,adminPinSession});
   }catch(error){say(error.message || "Sign-in failed.");}
   finally{busy=false;button.disabled=false;}
 };
 window.inetAdminSignOut=async()=>{
+  try{if(adminPinSession)await adminPinRequest("/auth/admin-pin/logout",{adminPinSession});}catch(error){console.warn("Admin PIN logout:",error);}
   try{await authClient.signOut();}catch(error){console.warn("Admin sign-out:",error);}
   clearAdminPortal();
   say("Admin session ended.");
@@ -196,7 +237,8 @@ window.inetVerifyOwnerSetup=async()=>{
     const data=await response.json().catch(()=>({}));
     if(!response.ok)throw new Error(data.error||"Owner activation failed.");
     pendingOwnerPassword="";
-    setAdminPortal({...data.user,token:session.token});
+    await verifyOrEnrollAdminPin();
+    setAdminPortal({...data.user,token:session.token,adminPinSession});
     say("Owner account verified and activated. You now have Admin access.");
   }catch(error){say(error.message||"Owner verification failed.");}
   finally{busy=false;if(button)button.disabled=false;}
@@ -240,7 +282,9 @@ async function restoreAdminSession(){
   try{
     const session=await authClient.getSession();
     if(session.data?.session?.token){
-      const admin=await getVerifiedAdmin();setAdminPortal(admin);
+      const admin=await getVerifiedAdmin();
+      await verifyOrEnrollAdminPin();
+      setAdminPortal({...admin,adminPinSession});
     }
   }catch(error){clearAdminPortal();console.info("No active Admin session.");}
 }
