@@ -27,4 +27,4 @@ No production database changes, live Render deployment, production business-reco
 
 
 ## Additional test coverage added
-A Node built-in test suite now exercises four API boundary cases: unauthenticated Staff master-list access, unauthenticated Staff purchase submission, non-Admin access to Admin purchase orders, and malformed first-time Staff activation. GitHub Actions run #9 was in progress at the time of this report update. The tests do not constitute full E2E or production verification.
+A Node built-in test suite now exercises four API boundary cases: unauthenticated Staff master-list access, unauthenticated Staff purchase submission, non-Admin access to Admin purchase orders, and malformed first-time Staff activation. GitHub Actions run #9 completed successfully, but its recorded steps ran `npm install` and `npm run check` only; it did not run `npm test`. The four contract tests are committed, but their CI execution is still unverified. The tests do not constitute full E2E or production verification.
