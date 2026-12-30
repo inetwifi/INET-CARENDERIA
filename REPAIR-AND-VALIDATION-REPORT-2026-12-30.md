@@ -24,3 +24,7 @@
 
 ## Safety status
 No production database changes, live Render deployment, production business-record edits, or merge to `main` were performed. The repair branch is not production-ready and must not be treated as a completed repair until the outstanding tests pass.
+
+
+## Additional test coverage added
+A Node built-in test suite now exercises four API boundary cases: unauthenticated Staff master-list access, unauthenticated Staff purchase submission, non-Admin access to Admin purchase orders, and malformed first-time Staff activation. GitHub Actions run #9 was in progress at the time of this report update. The tests do not constitute full E2E or production verification.
