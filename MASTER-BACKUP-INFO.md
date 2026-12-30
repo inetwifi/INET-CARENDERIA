@@ -1,6 +1,6 @@
 # INET CARENDERIA MASTER BACKUP
 
-This file accompanies the source archive built from the `cleanup/master-conflict-audit` branch.
+This file accompanies the source archive built from the `cleanup/master-conflict-audit` branch. The GitHub Actions artifact is the authoritative ZIP for the exact workflow run commit.
 
 ## Purpose
 - Preserve the complete tracked project source and project documentation in one ZIP.
