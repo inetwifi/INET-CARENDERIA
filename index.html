@@ -733,6 +733,7 @@ body.customer-mode #store .welcome{margin-top:0!important}
     <p id="adminPinDescription">Enter your six-digit PIN to continue.</p>
     <label class="inet-login-label" for="adminPinInput">Six-digit PIN</label>
     <input id="adminPinInput" class="field inet-login-input inet-pin-input" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" placeholder="••••••">
+    <div id="adminPinConfirmWrap" hidden><label class="inet-login-label" for="adminPinConfirm">Confirm PIN</label><input id="adminPinConfirm" class="field inet-login-input inet-pin-input" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="••••••"></div>
     <p id="adminPinMessage" class="inet-login-message" role="status" aria-live="polite"></p>
     <button id="adminPinSubmit" class="inet-login-submit" type="button" onclick="inetSubmitAdminPin()">VERIFY PIN</button>
     <button id="adminPinCancel" type="button" class="inet-forgot" onclick="inetCancelAdminPin()">Cancel and sign out</button>
