@@ -293,3 +293,9 @@ The user previously accepted this direction: **private GitHub repository + Rende
 
 ### Data safety
 No production database migration, live deployment, business-record update, or branch merge has been performed as part of this repair work. Keep the approved dashboard design and existing business data intact.
+
+
+### Additional validation work
+- Added Node built-in HTTP contract tests for Staff route authentication, Admin route authorization, and invalid Staff activation input.
+- GitHub Actions run #9 is currently in progress. It is configured to run syntax checks and `npm test`; results must be confirmed before calling this validation complete.
+- These contract tests do not validate the real database schema, full application UI, or production flows.
