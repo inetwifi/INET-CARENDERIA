@@ -112,3 +112,93 @@ test("audit failure rolls back inventory and ledger writes", async () => {
   assert.ok(s.calls.some(x => x.sql.startsWith("insert into inventory_movements")));
   assert.equal(s.released(), true);
 });
+
+
+const menuItemId = "33333333-3333-4333-8333-333333333333";
+const saleId = "44444444-4444-4444-8444-444444444444";
+
+function setupPosRouter({ failAt = null } = {}) {
+  const calls = [];
+  let released = false;
+  const client = {
+    async query(sql, params = []) {
+      const normalized = String(sql).replace(/\s+/g, " ").trim();
+      calls.push({ sql: normalized, params });
+      if (normalized.startsWith("select id,transaction_no,cashier_staff_id")) return { rowCount: 0, rows: [] };
+      if (normalized.startsWith("select id,name,selling_price from menu_items"))
+        return { rowCount: 1, rows: [{ id: menuItemId, name: "Pancit", selling_price: "50.00" }] };
+      if (normalized.startsWith("insert into sales("))
+        return { rowCount: 1, rows: [{ id: saleId, transaction_no: "POS-TEST", status: "confirmed", total: "100.00", cash_received: "100.00", change_due: "0.00", created_at: "2026-12-30T00:00:00Z" }] };
+      if (failAt && normalized.startsWith(failAt)) throw new Error("simulated database failure");
+      return { rowCount: 1, rows: [] };
+    },
+    release() { released = true; }
+  };
+  const pool = {
+    connect: async () => client,
+    async query(sql) {
+      if (String(sql).startsWith("select s.id,s.registered_name from staff_auth_sessions"))
+        return { rowCount: 1, rows: [{ id: actorId, registered_name: "Test Staff" }] };
+      throw new Error("Unexpected pool query: " + sql);
+    }
+  };
+  const app = express();
+  app.use(express.json());
+  app.use(createBusinessRouter({
+    pool,
+    authenticate: (_req, _res, next) => next(),
+    requireAdmin: (_req, _res, next) => next(),
+    requireOwner: (_req, _res, next) => next()
+  }));
+  app.use((error, _req, res, _next) => res.status(500).json({ error: error.message }));
+  return { app, calls, released: () => released };
+}
+
+async function postPosSale(app) {
+  const server = app.listen(0);
+  try {
+    const response = await fetch(`http://127.0.0.1:${server.address().port}/staff/pos/sales`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: "Bearer test-session-token",
+        "idempotency-key": "test-pos-sale-key-0001"
+      },
+      body: JSON.stringify({ cashReceived: 100, items: [{ menuItemId, quantity: 2 }] })
+    });
+    return { status: response.status, body: await response.json() };
+  } finally {
+    await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+  }
+}
+
+test("POS sale commits sale, sale items and security audit atomically", async () => {
+  const s = setupPosRouter(), r = await postPosSale(s.app);
+  assert.equal(r.status, 201);
+  assert.equal(s.calls.filter(x => x.sql === "begin").length, 1);
+  assert.equal(s.calls.filter(x => x.sql === "commit").length, 1);
+  assert.equal(s.calls.filter(x => x.sql === "rollback").length, 0);
+  assert.ok(s.calls.some(x => x.sql.startsWith("insert into sales(")));
+  assert.ok(s.calls.some(x => x.sql.startsWith("insert into sale_items(")));
+  assert.ok(s.calls.some(x => x.sql.startsWith("insert into staff_security_events(")));
+  assert.equal(s.released(), true);
+});
+
+test("POS sale-item insert failure rolls back the sale", async () => {
+  const s = setupPosRouter({ failAt: "insert into sale_items(" }), r = await postPosSale(s.app);
+  assert.equal(r.status, 500);
+  assert.equal(s.calls.filter(x => x.sql === "rollback").length, 1);
+  assert.equal(s.calls.filter(x => x.sql === "commit").length, 0);
+  assert.ok(s.calls.some(x => x.sql.startsWith("insert into sales(")));
+  assert.equal(s.released(), true);
+});
+
+test("POS audit insert failure rolls back sale and sale items", async () => {
+  const s = setupPosRouter({ failAt: "insert into staff_security_events(" }), r = await postPosSale(s.app);
+  assert.equal(r.status, 500);
+  assert.equal(s.calls.filter(x => x.sql === "rollback").length, 1);
+  assert.equal(s.calls.filter(x => x.sql === "commit").length, 0);
+  assert.ok(s.calls.some(x => x.sql.startsWith("insert into sales(")));
+  assert.ok(s.calls.some(x => x.sql.startsWith("insert into sale_items(")));
+  assert.equal(s.released(), true);
+});
