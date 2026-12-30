@@ -300,3 +300,16 @@ Workflow runs:
 - Inspect Render service settings and deploy only after the Owner approves the target and cutover.
 
 No business records or production database rows were deleted or reset during this cleanup.
+
+
+## 14. Owner PIN recovery follow-up (2026-12-30)
+The earlier Section 13 checklist is historical; the Owner/Admin PIN gate and separate Owner PIN recovery have since been implemented on `cleanup/master-conflict-audit` only. Read the latest `AUTH-RECOVERY-IMPLEMENTATION.md` for the exact code and environment requirements.
+
+Candidate changes now include:
+- Additive migrations `20261230_admin_pin_security.sql` and `20261230_admin_pin_recovery.sql`.
+- Server-side Owner/Admin PIN enrollment, challenge, verification, session validation, logout/revocation, and email-OTP-based PIN recovery.
+- A separate Forgot PIN panel in the existing Admin login UI; approved dashboard styling and business records were not intentionally changed.
+- PIN recovery rotates the PIN credential, revokes all prior PIN sessions, consumes a five-minute recovery token, and appends a security audit event. It does not reset or delete business data.
+- Candidate tests and CI checks passed: authentication/bundle run `52716401289` and V3 API/migration run `52716118060`.
+
+**Still not production-ready:** Do not deploy or apply migrations to production yet. The Render service has not been verified in this step; `PIN_RECOVERY_PEPPER` must be securely configured in the backend environment; and real Owner email delivery plus end-to-end OTP recovery still need a controlled test. Production Neon Auth settings, production database, `main`, and the live Pages site were not changed.
