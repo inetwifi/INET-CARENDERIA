@@ -34,6 +34,9 @@ jobs:
           node --check staff-auth-client.js
           node --check admin-auth-client.js
           grep -Fq 'if (!/^\d{6}$/.test(pin))' admin-auth-client.js
+          grep -Fq 'const pinChallengeLimit = rateLimit' backend/admin-pin-router.mjs
+          grep -Fq "delete from admin_pin_challenges where user_id=\$1" backend/admin-pin-router.mjs
+          grep -Fq "delete from admin_pin_sessions where user_id=\$1" backend/admin-pin-router.mjs
       - name: Check inline JavaScript in index.html
         run: |
           python3 - <<'PY'
