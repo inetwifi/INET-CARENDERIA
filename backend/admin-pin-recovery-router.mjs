@@ -1,6 +1,7 @@
 import express from "express";
 import crypto from "node:crypto";
 import rateLimit from "express-rate-limit";
+import { hashAdminPin } from "./admin-pin-router.mjs";
 
 const tokenHash = value => crypto.createHash("sha256").update(value).digest("hex");
 const otpHash = (pepper, value) => crypto.createHmac("sha256", pepper).update(value).digest("hex");
@@ -61,7 +62,7 @@ export function createAdminPinRecoveryRouter({ pool, verifyOtp, ownerEmail, pepp
         }
         const otpDigest = otpHash(secret, otp);
         const replay = await client.query(
-          "select 1 from admin_pin_recovery_tokens where user_id=$1 and otp_digest=$2 and expires_at>now()",
+          "select 1 from admin_pin_recovery_tokens where user_id=$1 and otp_digest=$2",
           [owner.rows[0].id, otpDigest]
         );
         if (replay.rowCount) {
@@ -116,7 +117,7 @@ export function createAdminPinRecoveryRouter({ pool, verifyOtp, ownerEmail, pepp
       const userId = token.rows[0].user_id;
       const credential = await client.query(
         "update admin_pin_credentials set pin_hash=$2,failed_attempts=0,locked_until=null,updated_at=now() where user_id=$1 returning user_id",
-        [userId, await (await import("./admin-pin-router.mjs")).hashAdminPin(pin)]
+        [userId, await hashAdminPin(pin)]
       );
       if (!credential.rowCount) {
         await client.query("rollback");
