@@ -220,8 +220,10 @@ function setupStockRequestRouter({ mode = "submit", failAt = null, onHand = 12, 
         return { rowCount: 1, rows: [{ id: stockRequestId, request_no: 12, status: "pending", created_at: "2026-12-30T00:00:00Z" }] };
       if (normalized.startsWith("select id,status,staff_account_id from stock_requests"))
         return { rowCount: 1, rows: [{ id: stockRequestId, status, staff_account_id: actorId }] };
-      if (normalized.startsWith("select ri.inventory_item_id"))
-        return { rowCount: 1, rows: [{ inventory_item_id: itemId, item_name_snapshot: "Rice", quantity: "5", unit: "kg", on_hand: String(onHand), current_unit: "kg" }] };
+      if (normalized.startsWith("select id,quantity from stock_request_items"))
+        return { rowCount: 1, rows: [{ id: stockRequestItemId, quantity: "5" }] };
+      if (normalized.startsWith("select ri.id request_item_id"))
+        return { rowCount: 1, rows: [{ request_item_id: stockRequestItemId, inventory_item_id: itemId, item_name_snapshot: "Rice", unit: "kg", accepted_quantity: "4", on_hand: String(onHand), current_unit: "kg", transferred: false }] };
       return { rowCount: 1, rows: [] };
     },
     release() { released = true; }
