@@ -308,5 +308,7 @@ No production database migration, live deployment, business-record update, or br
 
 ### Additional regression coverage in progress — 2026-12-30
 - Added a regression test asserting that the legacy Admin stock-request approval handler changes request status but does not increment on-hand quantity.
-- The test is being validated in GitHub Actions. Do not treat this new test as passed until its run is complete.
+- GitHub Actions run #27 completed successfully on commit `8aa2744bd391736363c98c940d8d288a17db8368`; all 6 tests passed, including this inventory-approval regression test.
 - Customer orders still write to local `db.customerOrders`; cross-device Admin visibility is not implemented. IndexedDB outbox has no complete sender/retry/acknowledgement pipeline. Staff purchase endpoints are not wired into the Staff/Admin pages.
+
+- Latest confirmed validation: GitHub Actions run #27, `npm run check` passed and `npm test` passed 6/6 (0 failed).
