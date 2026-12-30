@@ -1,6 +1,7 @@
 import express from "express";
 import crypto from "node:crypto";
 import { promisify } from "node:util";
+import rateLimit from "express-rate-limit";
 
 const scrypt = promisify(crypto.scrypt);
 const digest = value => crypto.createHash("sha256").update(value).digest("hex");
@@ -23,6 +24,20 @@ async function verifyPin(pin, encoded) {
 export function createAdminPinRouter({ pool, authenticate }) {
   const router = express.Router();
   router.use(authenticate);
+  const pinChallengeLimit = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 10,
+    standardHeaders: "draft-7",
+    legacyHeaders: false,
+    message: { error: "Too many PIN attempts. Wait 15 minutes before trying again." }
+  });
+  const pinEnrollLimit = rateLimit({
+    windowMs: 60 * 60 * 1000,
+    limit: 5,
+    standardHeaders: "draft-7",
+    legacyHeaders: false,
+    message: { error: "Too many PIN enrollment attempts. Try again later." }
+  });
 
   router.get("/auth/admin-pin/status", async (req, res, next) => {
     try {
@@ -35,7 +50,7 @@ export function createAdminPinRouter({ pool, authenticate }) {
     } catch (e) { next(e); }
   });
 
-  router.post("/auth/admin-pin/enroll", async (req, res, next) => {
+  router.post("/auth/admin-pin/enroll", pinEnrollLimit, async (req, res, next) => {
     const pin = String(req.body?.pin || "");
     if (!validPin(pin)) return res.status(400).json({ error: "PIN must contain exactly six digits." });
     const client = await pool.connect();
@@ -52,8 +67,17 @@ export function createAdminPinRouter({ pool, authenticate }) {
     } catch (e) { await client.query("rollback"); next(e); } finally { client.release(); }
   });
 
-  router.post("/auth/admin-pin/challenge", async (req, res, next) => {
+  router.post("/auth/admin-pin/challenge", pinChallengeLimit, async (req, res, next) => {
     try {
+      // Prune only this user's stale PIN artifacts; preserve security-event history.
+      await pool.query(
+        "delete from admin_pin_challenges where user_id=$1 and ((expires_at < now()-interval '1 day') or (consumed_at < now()-interval '1 day'))",
+        [req.auth.userId]
+      );
+      await pool.query(
+        "delete from admin_pin_sessions where user_id=$1 and ((expires_at < now()-interval '30 days') or (revoked_at < now()-interval '30 days'))",
+        [req.auth.userId]
+      );
       const q = await pool.query("select p.locked_until from admin_pin_credentials p join app_users u on u.id=p.user_id where p.user_id=$1 and u.active=true and u.role in ('owner','admin')", [req.auth.userId]);
       if (!q.rowCount) return res.status(409).json({ error: "Admin PIN enrollment is required." });
       if (q.rows[0].locked_until && new Date(q.rows[0].locked_until) > new Date())
@@ -65,7 +89,7 @@ export function createAdminPinRouter({ pool, authenticate }) {
     } catch (e) { next(e); }
   });
 
-  router.post("/auth/admin-pin/verify", async (req, res, next) => {
+  router.post("/auth/admin-pin/verify", pinChallengeLimit, async (req, res, next) => {
     const challenge = String(req.body?.challengeToken || "");
     const pin = String(req.body?.pin || "");
     if (!challenge || !validPin(pin)) return res.status(400).json({ error: "Enter the six-digit PIN." });
