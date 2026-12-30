@@ -665,6 +665,60 @@ body.customer-mode #store .welcome{margin-top:0!important}
 @media(max-width:680px){.v3-hero{padding:16px;align-items:flex-start}.v3-date{font-size:10px}.v3-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.v3-metric{padding:10px}.v3-module-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.v3-module{min-height:104px;padding:10px 5px}.v3-module b{font-size:12px}.v3-module small{font-size:9px}.v3-lower-grid{grid-template-columns:1fr}}
 @media(max-width:360px){.v3-module-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.v3-hero h1{font-size:20px}}
 </style>
+<style id="inet-v3-dashboard-refresh">
+/* INET CARENDERIA POS V3 — approved dashboard visual refresh */
+#dashboard{--v3-cream:#f7f4e9;--v3-forest:#064b2b;--v3-leaf:#087a39}
+#dashboard .v3-hero{min-height:132px;position:relative;overflow:hidden;align-items:center;padding:20px 22px;border-radius:20px;background:radial-gradient(ellipse at 82% 110%,#4a8b45 0,transparent 38%),linear-gradient(115deg,#023c22 0%,#07552e 58%,#0b7138 100%);border:1px solid #9acb83;box-shadow:0 7px 20px #064b2b20}
+#dashboard .v3-brandline{display:flex;align-items:center;gap:13px;min-width:0}
+#dashboard .v3-brand-icon{display:grid;place-items:center;width:58px;height:58px;flex:0 0 58px;border:2px solid #d8efb8;border-radius:17px;background:#ffffff16;font-size:32px}
+#dashboard .v3-eyebrow{font-size:9px;letter-spacing:1px}
+#dashboard .v3-hero h1{font-size:clamp(19px,3.5vw,27px);margin:5px 0}
+#dashboard .v3-hero h1 em{display:inline-block;background:#f5d83d;color:#17401e;border-radius:8px;padding:2px 7px;font-size:.82em}
+#dashboard .v3-date{font-size:11px}
+#dashboard .v3-summary{gap:9px;margin:0 0 15px}
+#dashboard .v3-metric{min-height:94px;grid-template-columns:38px 1fr;grid-template-rows:auto auto;align-content:center;column-gap:7px;padding:12px;border-radius:17px;background:linear-gradient(145deg,#fffef9,#f4f0df);border:1px solid #e4dfcd;box-shadow:0 4px 10px #253b2017}
+#dashboard .v3-metric>span{grid-row:1/3;align-self:center;display:grid;place-items:center;width:37px;height:37px;border-radius:50%;background:#e4f4d7;font-size:20px}
+#dashboard .v3-metric small{font-size:10px;color:#39483d}
+#dashboard .v3-metric b{font-size:clamp(14px,2.2vw,20px);color:#101b13}
+#dashboard .v3-sales-metric{background:linear-gradient(145deg,#08713a,#034326);border-color:#0a5d31}
+#dashboard .v3-sales-metric>span{background:#ffffff20}
+#dashboard .v3-sales-metric small,#dashboard .v3-sales-metric b{color:#fff}
+#dashboard .v3-alert-metric>span{background:#ffe9cf}
+#dashboard .v3-section-title{margin:4px 2px 10px}
+#dashboard .v3-section-title h2{font-size:16px;letter-spacing:.25px}
+#dashboard .v3-version{background:#e5f1d9;border:1px solid #c8dfb7}
+#dashboard .v3-module-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+#dashboard .v3-module{min-height:128px;padding:12px 7px;border-radius:19px;background:linear-gradient(160deg,#fffefa,#f8f5e9);border:1px solid #e6e0cf;box-shadow:0 4px 9px #253b201b;color:#102d1b;transition:transform .15s ease,box-shadow .15s ease}
+#dashboard .v3-module:active{transform:scale(.98)}
+#dashboard .v3-module>span{display:grid;place-items:center;width:54px;height:54px;border-radius:16px;background:#edf6e7;color:#07512e;font-size:32px}
+#dashboard .v3-module b{font-size:12px;line-height:1.2}
+#dashboard .v3-module small{font-size:10px;color:#5f6b60}
+#dashboard .v3-lower-grid{gap:10px}
+#dashboard .v3-lower-grid>.panel,#dashboard #dataBackupPanel{background:#fffdf6!important;border-color:#e6e0cf;border-radius:17px;box-shadow:0 3px 9px #253b2012}
+@media(max-width:680px){
+ #dashboard .v3-hero{min-height:116px;padding:14px;border-radius:17px}
+ #dashboard .v3-brand-icon{width:46px;height:46px;flex-basis:46px;font-size:26px}
+ #dashboard .v3-eyebrow{font-size:8px;letter-spacing:.5px}
+ #dashboard .v3-hero h1{font-size:18px}
+ #dashboard .v3-hero p{font-size:11px}
+ #dashboard .v3-date{font-size:9px}
+ #dashboard .v3-summary{gap:7px}
+ #dashboard .v3-metric{min-height:76px;padding:8px;grid-template-columns:31px 1fr;column-gap:5px}
+ #dashboard .v3-metric>span{width:30px;height:30px;font-size:17px}
+ #dashboard .v3-metric small{font-size:9px}
+ #dashboard .v3-metric b{font-size:14px}
+ #dashboard .v3-module-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+ #dashboard .v3-module{min-height:112px;padding:9px 3px;border-radius:14px;gap:5px}
+ #dashboard .v3-module>span{width:43px;height:43px;border-radius:13px;font-size:26px}
+ #dashboard .v3-module b{font-size:10px}
+ #dashboard .v3-module small{font-size:8px;line-height:1.15}
+ #dashboard .v3-lower-grid{grid-template-columns:1fr}
+}
+@media(max-width:360px){
+ #dashboard .v3-module-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #dashboard .v3-module{min-height:105px}
+}
+</style>
 </head>
 <body>
 <header><button id="menuToggle" type="button" aria-label="Open menu" onclick="toggleSideMenu()">☰</button><div class="brand"><div class="logo">🏪</div><div><b>INET CARENDERIA</b><small>Karinderya Management</small></div></div><div class="headright"><span>🔔</span><input id="staffIdentity" class="field staff-only" style="display:none;width:92px" placeholder="Staff name"><button id="dutyToggle" class="staff-only" style="display:none;padding:7px 8px;font-size:10px" onclick="toggleDuty()">Start Duty</button><button id="openAdminLogin" class="light" type="button" onclick="inetOpenAdminLogin()">Admin Login</button><button id="openStaffLogin" class="light" type="button" onclick="inetOpenStaffLogin()">Staff Login</button><select id="role" class="field" aria-label="Portal"><option>Customer</option></select></div></header>
@@ -746,36 +800,32 @@ body.customer-mode #store .welcome{margin-top:0!important}
 </section>
 <section id="dashboard" class="page active">
  <div class="v3-hero">
-  <div><span class="v3-eyebrow">INET WIFI • OWNER / STAFF WORKSPACE</span><h1>INET CARENDERIA POS <em>V3</em></h1><p>Carenderia Management System</p></div>
+  <div class="v3-brandline"><span class="v3-brand-icon">🍲</span><div><span class="v3-eyebrow">FOOD • INVENTORY • POS • STAFF • REPORTS</span><h1>INET CARENDERIA <em>POS V3</em></h1><p>Carinderia Management System</p></div></div>
   <div class="v3-date"><span>📅 <b id="today"></b></span><span>🕒 <b id="clock"></b></span></div>
  </div>
  <div class="v3-summary">
-  <div class="v3-metric"><span>🛒</span><small>Today's Sales</small><b id="dashSales">₱0.00</b></div>
-  <div class="v3-metric"><span>📦</span><small>Items Sold</small><b id="dashSold">0</b></div>
+  <div class="v3-metric v3-sales-metric"><span>🧾</span><small>Today's Sales</small><b id="dashSales">₱0.00</b></div>
+  <div class="v3-metric"><span>🛒</span><small>Items Sold</small><b id="dashSold">0</b></div>
   <div class="v3-metric"><span>📋</span><small>Pending Requests</small><b id="dashRequests">0</b></div>
-  <div class="v3-metric alert"><span>⚠️</span><small>Low Stock</small><b id="dashLow">0</b></div>
+  <div class="v3-metric v3-alert-metric"><span>⚠️</span><small>Low Stock</small><b id="dashLow">0</b></div>
  </div>
  <div class="v3-section-title"><div><h2>MAIN DASHBOARD</h2><p>Piliin ang module na bubuksan.</p></div><span class="v3-version">POS V3</span></div>
  <div class="v3-module-grid">
-  <button class="v3-module" onclick="go('pos')"><span>🛒</span><b>POS / Sales</b><small>Benta at cashier</small></button>
-  <button class="v3-module" onclick="go('menu')"><span>🍲</span><b>Menu Management</b><small>Menu at paninda</small></button>
-  <button class="v3-module staff-only" onclick="go('orders')"><span>📝</span><b>Stock Request</b><small>Request ng supplies</small></button>
-  <button class="v3-module admin-only" onclick="go('orders')"><span>📋</span><b>Request List</b><small>Suriin ang staff requests</small></button>
-  <button class="v3-module" onclick="go('inventory')"><span>📦</span><b>Inventory / Stocks</b><small>Stock in at stock out</small></button>
-  <button class="v3-module admin-only" type="button" disabled><span>🛍️</span><b>Purchasing List</b><small>Module setup required</small></button>
-  <button class="v3-module admin-only" type="button" disabled><span>🧮</span><b>Temporary Calculator</b><small>Module setup required</small></button>
-  <button class="v3-module admin-only" onclick="go('inventory')"><span>👁️</span><b>View All Items</b><small>All inventory items</small></button>
-  <button class="v3-module admin-only" type="button" disabled><span>🧾</span><b>Other Expenses</b><small>Module setup required</small></button>
-  <button class="v3-module admin-only" onclick="go('sales')"><span>📊</span><b>Daily Report</b><small>Sales records</small></button>
-  <button class="v3-module admin-only" onclick="go('sales')"><span>📅</span><b>Monthly Accounting</b><small>Sales history view</small></button>
-  <button class="v3-module admin-only" onclick="go('staff')"><span>👥</span><b>Staff Management</b><small>Staff at duty records</small></button>
+  <button class="v3-module" onclick="go('pos')"><span>🧾</span><b>POS Sales</b><small>Benta / Cashier</small></button>
+  <button class="v3-module" onclick="go('inventory')"><span>📦</span><b>Inventory / Stocks</b><small>Items & Quantity</small></button>
+  <button class="v3-module staff-only" onclick="go('orders')"><span>🛍️</span><b>Stock Orders</b><small>Staff Requests</small></button>
+  <button class="v3-module admin-only" onclick="go('orders')"><span>☑️</span><b>Order Approval</b><small>Review Requests</small></button>
+  <button class="v3-module" onclick="go('menu')"><span>🍲</span><b>Menu / Paninda</b><small>Products & Prices</small></button>
+  <button class="v3-module admin-only" onclick="go('sales')"><span>📊</span><b>Sales Reports</b><small>Transactions</small></button>
+  <button class="v3-module admin-only" onclick="go('staff')"><span>👥</span><b>Staff Management</b><small>Accounts & Duty</small></button>
+  <button class="v3-module admin-only" onclick="go('sales')"><span>📄</span><b>Reports & Export</b><small>Sales Records</small></button>
  </div>
  <div class="v3-lower-grid">
+  <div class="panel"><div class="panelhead"><h2>🏆 Today's Top Menu</h2><button class="light mini" onclick="go('menu')">View Menu ›</button></div><div id="topMenu" class="products"></div></div>
   <div class="panel"><div class="panelhead"><h2>📋 Recent Stock Requests</h2><button class="light mini" onclick="go('orders')">View All ›</button></div><div id="recentRequests"></div></div>
-  <div class="panel"><div class="panelhead"><h2>🍲 Top Menu Today</h2><button class="light mini" onclick="go('menu')">View Menu ›</button></div><div id="topMenu" class="products"></div></div>
  </div>
  <div class="panel admin-only" id="dataBackupPanel">
-  <div class="panelhead"><h2>💾 Data Backup & Restore</h2><span class="muted">Admin only</span></div>
+  <div class="panelhead"><h2>☁️ Backup & Restore</h2><span class="muted">Admin only</span></div>
   <p class="muted">I-backup ang stocks, sections, menu, icon storage, stock requests, sales transactions at duty records para may kopya ka kapag nagpalit o nag-reset ng cellphone.</p>
   <div class="formactions"><button type="button" onclick="exportMasterBackup()">⬇ Download Full Backup</button><button type="button" class="light" onclick="document.getElementById('restoreBackupFile').click()">↥ Restore Backup</button><input id="restoreBackupFile" type="file" accept=".json,application/json" hidden onchange="restoreMasterBackup(this.files[0])"></div>
   <small id="backupStatus" class="muted">Automatic save: this browser/device local storage. Download a backup regularly.</small>
