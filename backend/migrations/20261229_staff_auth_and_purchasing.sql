@@ -129,3 +129,14 @@ create table if not exists public.inventory_movements (
  created_at timestamptz not null default now()
 );
 create index if not exists inventory_movements_item_idx on public.inventory_movements(inventory_item_id, created_at desc);
+
+-- Receipt batch idempotency: prevents duplicate inventory increases on client retries.
+create table if not exists public.purchase_receipt_batches (
+ id uuid primary key default gen_random_uuid(),
+ purchase_id uuid not null references public.staff_purchases(id) on delete cascade,
+ idempotency_key text not null,
+ created_by text not null,
+ created_at timestamptz not null default now(),
+ unique(purchase_id,idempotency_key)
+);
+create index if not exists purchase_receipt_batches_purchase_idx on public.purchase_receipt_batches(purchase_id,created_at desc);
