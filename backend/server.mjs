@@ -36,6 +36,8 @@ app.use((req, res, next) => {
   next();
 });
 app.use("/", rateLimit({ windowMs: 15 * 60 * 1000, limit: 300, standardHeaders: "draft-7", legacyHeaders: false }));
+// Public checkout has a tighter per-IP ceiling than the general API.
+app.use("/public/orders", rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: "draft-7", legacyHeaders: false }));
 
 const databaseUrl = process.env.DATABASE_URL;
 const authBaseUrl = process.env.NEON_AUTH_BASE_URL;
