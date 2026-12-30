@@ -42,7 +42,7 @@ jobs:
           grep -q 'jwtVerify' backend/server.mjs
           grep -q 'verifyAdminPinSession' backend/server.mjs
           grep -q 'X-Admin-PIN-Session' backend/server.mjs
-          grep -Fq '/^\\d{6}$/' backend/admin-pin-router.mjs
+          grep -Fq '/^\d{6}$/' backend/admin-pin-router.mjs
           grep -q 'admin_pin_sessions' backend/admin-pin-router.mjs
           grep -q 'requireAdmin' backend/server.mjs
           grep -q 'staff/stock-requests' backend/business-router.mjs
