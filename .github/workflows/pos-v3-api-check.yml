@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - work/pos-v3-program
+      - cleanup/master-conflict-audit
     paths:
       - "backend/**"
       - "database/**"
