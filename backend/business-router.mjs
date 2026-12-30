@@ -130,6 +130,8 @@ export function createBusinessRouter({ pool, authenticate, requireAdmin, require
       const items=await db.query("select ri.inventory_item_id,ri.item_name_snapshot,ri.quantity,ri.unit,ii.quantity on_hand,ii.unit current_unit from stock_request_items ri join inventory_items ii on ii.id=ri.inventory_item_id where ri.request_id=$1 order by ri.inventory_item_id for update of ii",[req.params.id]);
       if(!items.rowCount){await db.query("rollback");return res.status(409).json({error:"Request has no valid inventory items."});}
       if(decision==="approve"){
+        const insufficient=items.rows.find(item=>Number(item.on_hand||0)<Number(item.quantity));
+        if(insufficient){await db.query("rollback");return res.status(409).json({error:"Insufficient stock for "+insufficient.item_name_snapshot+". No inventory was changed."});}
         for(const item of items.rows){
           const amount=Number(item.quantity),current=Number(item.on_hand||0);
           await db.query("update inventory_items set quantity=$2,updated_by=$3,updated_at=now() where id=$1",[item.inventory_item_id,current-amount,req.auth.userId]);
