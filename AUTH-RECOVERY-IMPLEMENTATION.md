@@ -83,3 +83,15 @@ No production login, PIN challenge, OTP delivery, SMS provider, server-side auth
 - PIN reset/recovery is intentionally not implemented in this phase. Existing PIN cannot be replaced through enrollment; it requires a separate verified recovery design.
 - The new migration is wired into the disposable PostgreSQL CI migration test and runs twice for retry-safety.
 - This is development-branch work only. It is not proof of production deployment or live Neon migration. Test the browser flow and Render API deployment separately before any cutover.
+
+
+## 2026-12-30 follow-up — Owner PIN recovery implementation (candidate branch only)
+- Added `database/migrations/20261230_admin_pin_recovery.sql`, an additive security-only table for one-time recovery tokens and OTP digests. No business tables are touched.
+- Added `backend/admin-pin-recovery-router.mjs` with separate email-code verification and PIN-reset endpoints. The backend verifies the `forget-password` OTP through the official `@neon/auth` SDK method, then issues a random five-minute recovery token. The OTP digest is HMAC-protected with a server secret and has a per-Owner uniqueness constraint to prevent replay.
+- PIN reset is transactional: lock the Owner and recovery-token rows, update only the existing PIN credential, clear PIN lockout counters, revoke all existing PIN sessions, consume the recovery token, and append a `pin_reset` security event.
+- Added a separate “Forgot PIN?” panel to `index.html` and wired it in `admin-auth-client.js`. It does not reuse the password-reset completion handler. Successful PIN recovery signs out the current auth session and requires a fresh login.
+- Added backend tests for invalid OTP rejection, digest-only storage, and atomic token consumption/session revocation.
+- Added the recovery migration to the disposable PostgreSQL migration test and added router syntax/wiring checks.
+- Required backend environment variable: `PIN_RECOVERY_PEPPER`, a randomly generated secret of at least 32 characters. `NEON_AUTH_ORIGIN` is optional and defaults to `https://inetwifi.github.io` for the server-side Neon Auth SDK request Origin.
+- Candidate CI run `52716401289` completed successfully, including syntax checks, browser bundle build, and the backend test suite. API/migration check run `52716118060` completed successfully on the recovery migration and backend wiring.
+- The production Neon configuration and live Render deployment were not changed. The recovery endpoints have not been exercised against a real Owner email/OTP in production. Configure the new secret and apply the migration only through the approved deployment process after review.
