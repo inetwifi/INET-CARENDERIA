@@ -574,6 +574,20 @@ test("Public checkout rejects combined duplicate-item quantity above 99 before d
   assert.equal(s.released(), false);
 });
 
+test("Public checkout ignores client payment overrides and does not expose customer contact details", async () => {
+  const s = setupPublicCheckout(), r = await submitPublicOrder(s.app, {
+    status: "completed", payment_status: "verified_paid", paid: true
+  });
+  assert.equal(r.status, 201);
+  assert.equal(r.body.order.payment_status, "unpaid");
+  assert.equal(r.body.order.status, "pending");
+  assert.equal(Object.hasOwn(r.body.order, "customer_name"), false);
+  assert.equal(Object.hasOwn(r.body.order, "cellphone"), false);
+  assert.equal(Object.hasOwn(r.body.order, "fulfilment_note"), false);
+  const insert = s.calls.find(x => x.sql.startsWith("insert into customer_orders("));
+  assert.equal(/payment_status|\bstatus\b|\bpaid\b/i.test(insert.sql), false);
+});
+
 test("Public checkout rejects malformed customer details before database access", async () => {
   const s = setupPublicCheckout(), r = await submitPublicOrder(s.app, { cellphone: "bad-number" });
   assert.equal(r.status, 400);
