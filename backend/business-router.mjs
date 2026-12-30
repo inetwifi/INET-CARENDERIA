@@ -170,7 +170,9 @@ export function createBusinessRouter({ pool, authenticate, requireAdmin, require
       const id=clean(line?.menuItemId), n=Number(line?.quantity);
       if(!/^[0-9a-f-]{36}$/i.test(id) || !Number.isInteger(n) || n<1 || n>99)
         return res.status(400).json({error:"Invalid cart item."});
-      merged.set(id,(merged.get(id)||0)+n);
+      const combined=(merged.get(id)||0)+n;
+      if(combined>99)return res.status(400).json({error:"Combined quantity for a menu item cannot exceed 99."});
+      merged.set(id,combined);
     }
     const db=await pool.connect();
     try{
