@@ -112,6 +112,57 @@ app.use("/", (req, res, next) => {
   if (!pool) return res.status(503).json({ error: "Database connection is not configured." });
   next();
 });
+
+const OWNER_EMAIL = "inetwifisantillan@gmail.com";
+const ownerBootstrapLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 8, standardHeaders: "draft-7", legacyHeaders: false });
+app.post("/auth/bootstrap-owner", ownerBootstrapLimit, async (req, res, next) => {
+  try {
+    if (!authBaseUrl || !jwksUrl) return res.status(503).json({ error: "Authentication service is not configured." });
+    const header = req.get("authorization") || "";
+    if (!header.toLowerCase().startsWith("bearer ")) return res.status(401).json({ error: "Sign in after verifying the Owner email." });
+    const issuer = process.env.NEON_AUTH_ISSUER || new URL(authBaseUrl).origin;
+    const { payload } = await jwtVerify(header.slice(7), getJwks(), { issuer });
+    if (typeof payload.sub !== "string") return res.status(401).json({ error: "Invalid session." });
+    const verified = await pool.query(
+      'select id::text,email,name,"emailVerified" as verified from neon_auth."user" where id::text=$1 limit 1',
+      [payload.sub]
+    );
+    const identity = verified.rows[0];
+    if (!identity || identity.verified !== true || String(identity.email || "").toLowerCase() !== OWNER_EMAIL) {
+      return res.status(403).json({ error: "Only the verified Owner email can initialize this account." });
+    }
+    const displayName = String(req.body?.displayName || identity.name || "INET CARENDERIA Owner").trim().slice(0, 120) || "INET CARENDERIA Owner";
+    const client = await pool.connect();
+    try {
+      await client.query("begin");
+      await client.query("select pg_advisory_xact_lock(hashtext('inet-carenderia-owner-bootstrap'))");
+      const existing = await client.query("select id::text,auth_subject from public.app_users where role='owner' limit 1");
+      if (existing.rowCount && existing.rows[0].auth_subject !== payload.sub) {
+        await client.query("rollback");
+        return res.status(409).json({ error: "An Owner account is already initialized." });
+      }
+      let owner;
+      if (existing.rowCount) {
+        const updated = await client.query(
+          "update public.app_users set email=$2,display_name=$3,active=true,updated_at=now() where id=$1 returning id::text,email,display_name,role",
+          [existing.rows[0].id, identity.email, displayName]
+        );
+        owner = updated.rows[0];
+      } else {
+        const created = await client.query(
+          "insert into public.app_users(email,display_name,role,active,auth_subject) values($1,$2,'owner',true,$3) returning id::text,email,display_name,role",
+          [identity.email, displayName, payload.sub]
+        );
+        owner = created.rows[0];
+      }
+      await client.query("commit");
+      return res.json({ ok: true, user: { id: owner.id, email: owner.email, name: owner.display_name, role: owner.role } });
+    } catch (error) {
+      await client.query("rollback");
+      throw error;
+    } finally { client.release(); }
+  } catch (error) { next(error); }
+});
 app.use("/", createAdminPinRouter({ pool, authenticate }));
 app.use("/", createStaffAuthRouter({ pool, requireAdmin }));
 app.use("/", createBusinessRouter({ pool, authenticate, requireAdmin, requireOwner }));
