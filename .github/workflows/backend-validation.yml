@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "backend/**"
+      - "index.html"
       - "render.yaml"
       - ".github/workflows/backend-validation.yml"
   push:
