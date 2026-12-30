@@ -31,6 +31,8 @@ jobs:
       - name: Check backend and browser bridge syntax
         run: |
           node --check backend/staff-auth-router.mjs
+          node --check backend/admin-pin-router.mjs
+          cd backend && npm test
           node --check staff-auth-client.js
           node --check admin-auth-client.js
           grep -Fq 'if (!/^\d{6}$/.test(pin))' admin-auth-client.js
