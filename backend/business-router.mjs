@@ -177,8 +177,16 @@ export function createBusinessRouter({ pool, authenticate, requireAdmin, require
     const db=await pool.connect();
     try{
       await db.query("begin");
-      const prior=await db.query("select id,order_no,status,payment_status,total from customer_orders where idempotency_key=$1 for update",[key]);
-      if(prior.rowCount){await db.query("commit");return res.status(200).json({order:prior.rows[0],duplicate:true});}
+      const prior=await db.query("select id,order_no,status,payment_status,total,customer_name,cellphone,fulfilment_note from customer_orders where idempotency_key=$1 for update",[key]);
+      if(prior.rowCount){
+        const priorItems=await db.query("select menu_item_id,quantity from customer_order_items where order_id=$1 order by menu_item_id",[prior.rows[0].id]);
+        const requested=[...merged].map(([menuItemId,quantity])=>({menuItemId,quantity})).sort((a,b)=>a.menuItemId.localeCompare(b.menuItemId));
+        const stored=priorItems.rows.map(item=>({menuItemId:item.menu_item_id,quantity:Number(item.quantity)})).sort((a,b)=>a.menuItemId.localeCompare(b.menuItemId));
+        const sameCustomer=prior.rows[0].customer_name===customer&&prior.rows[0].cellphone===phone&&prior.rows[0].fulfilment_note===note;
+        const sameItems=requested.length===stored.length&&requested.every((item,index)=>item.menuItemId===stored[index].menuItemId&&item.quantity===stored[index].quantity);
+        if(!sameCustomer||!sameItems){await db.query("rollback");return res.status(409).json({error:"This checkout key is already associated with a different order."});}
+        await db.query("commit");return res.status(200).json({order:{id:prior.rows[0].id,order_no:prior.rows[0].order_no,status:prior.rows[0].status,payment_status:prior.rows[0].payment_status,total:prior.rows[0].total},duplicate:true});
+      }
       const ids=[...merged.keys()];
       const menu=await db.query("select id,name,selling_price from menu_items where id=any($1::uuid[]) and available=true for share",[ids]);
       if(menu.rowCount!==ids.length){await db.query("rollback");return res.status(409).json({error:"One or more menu items are unavailable. Refresh the menu."});}
