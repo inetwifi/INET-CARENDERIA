@@ -305,3 +305,8 @@ No production database migration, live deployment, business-record update, or br
 - Reason: an approved request is not proof that goods physically arrived. Inventory quantity must change only through a verified stock-receiving workflow.
 - This frontend correction is not a security boundary: existing legacy stock request reads/writes remain local-browser functionality and must be migrated behind authenticated backend routes before production.
 - Browser regression/E2E verification remains outstanding.
+
+### Additional regression coverage in progress — 2026-12-30
+- Added a regression test asserting that the legacy Admin stock-request approval handler changes request status but does not increment on-hand quantity.
+- The test is being validated in GitHub Actions. Do not treat this new test as passed until its run is complete.
+- Customer orders still write to local `db.customerOrders`; cross-device Admin visibility is not implemented. IndexedDB outbox has no complete sender/retry/acknowledgement pipeline. Staff purchase endpoints are not wired into the Staff/Admin pages.
