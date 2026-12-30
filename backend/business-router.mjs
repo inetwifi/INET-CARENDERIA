@@ -68,6 +68,82 @@ export function createBusinessRouter({ pool, authenticate, requireAdmin, require
     }catch(e){next(e);}
   });
 
+  // Staff stock requests: pending requests never change on-hand inventory.
+  r.get("/staff/stock-requests", requireStaffSession(pool), async(req,res,next)=>{
+    try{
+      const q=await pool.query(`select sr.id,sr.request_no,sr.status,sr.notes,sr.created_at,sr.reviewed_at,
+        coalesce(json_agg(json_build_object('id',ri.id,'inventoryItemId',ri.inventory_item_id,'name',ri.item_name_snapshot,'quantity',ri.quantity,'unit',ri.unit)) filter(where ri.id is not null),'[]') items
+        from stock_requests sr left join stock_request_items ri on ri.request_id=sr.id
+        where sr.staff_account_id=$1 group by sr.id order by sr.created_at desc limit 100`,[req.staff.id]);
+      res.json({requests:q.rows});
+    }catch(e){next(e);}
+  });
+
+  r.post("/staff/stock-requests", requireStaffSession(pool), async(req,res,next)=>{
+    const lines=Array.isArray(req.body?.items)?req.body.items:[];
+    const notes=clean(req.body?.notes);
+    if(!lines.length||lines.length>80||notes.length>500)return res.status(400).json({error:"Add at least one item and keep notes within 500 characters."});
+    const merged=new Map();
+    for(const line of lines){
+      const id=clean(line?.inventoryItemId),amount=Number(line?.quantity);
+      if(!/^[0-9a-f-]{36}$/i.test(id)||!qty(amount)||amount>100000)return res.status(400).json({error:"Invalid stock request item or quantity."});
+      merged.set(id,(merged.get(id)||0)+amount);
+    }
+    const db=await pool.connect();
+    try{
+      await db.query("begin");
+      const ids=[...merged.keys()];
+      const items=await db.query("select id,name,unit from inventory_items where id=any($1::uuid[]) order by id for share",[ids]);
+      if(items.rowCount!==ids.length){await db.query("rollback");return res.status(409).json({error:"One or more inventory items no longer exist. Refresh and try again."});}
+      const byId=new Map(items.rows.map(x=>[x.id,x]));
+      const request=await db.query("insert into stock_requests(staff_account_id,status,notes) values($1,'pending',$2) returning id,request_no,status,created_at",[req.staff.id,notes||null]);
+      for(const [id,amount] of merged){
+        const item=byId.get(id);
+        await db.query("insert into stock_request_items(request_id,inventory_item_id,item_name_snapshot,quantity,unit) values($1,$2,$3,$4,$5)",[request.rows[0].id,id,item.name,amount,item.unit||"unit"]);
+      }
+      await db.query("commit");
+      res.status(201).json({request:request.rows[0],message:"Request submitted. Inventory has not been changed."});
+    }catch(e){await db.query("rollback");next(e);}finally{db.release();}
+  });
+
+  r.get("/admin/stock-requests", requireAdmin, async(_req,res,next)=>{
+    try{
+      const q=await pool.query(`select sr.id,sr.request_no,sr.status,sr.notes,sr.created_at,sr.reviewed_at,
+        sa.registered_name staff_name,
+        coalesce(json_agg(json_build_object('id',ri.id,'inventoryItemId',ri.inventory_item_id,'name',ri.item_name_snapshot,'quantity',ri.quantity,'unit',ri.unit)) filter(where ri.id is not null),'[]') items
+        from stock_requests sr left join staff_accounts sa on sa.id=sr.staff_account_id
+        left join stock_request_items ri on ri.request_id=sr.id
+        group by sr.id,sa.registered_name order by sr.created_at desc limit 250`);
+      res.json({requests:q.rows});
+    }catch(e){next(e);}
+  });
+
+  r.post("/admin/stock-requests/:id/review", requireAdmin, async(req,res,next)=>{
+    const decision=clean(req.body?.decision),reason=clean(req.body?.reason);
+    if(!["approve","reject"].includes(decision)||reason.length>300)return res.status(400).json({error:"Choose approve or reject and provide a reason of up to 300 characters."});
+    const db=await pool.connect();
+    try{
+      await db.query("begin");
+      const request=await db.query("select id,status,staff_account_id from stock_requests where id=$1 for update",[req.params.id]);
+      if(!request.rowCount){await db.query("rollback");return res.status(404).json({error:"Stock request not found."});}
+      if(request.rows[0].status!=="pending"){await db.query("rollback");return res.status(409).json({error:"This request has already been reviewed."});}
+      const items=await db.query("select ri.inventory_item_id,ri.item_name_snapshot,ri.quantity,ri.unit,ii.quantity on_hand,ii.unit current_unit from stock_request_items ri join inventory_items ii on ii.id=ri.inventory_item_id where ri.request_id=$1 order by ri.inventory_item_id for update of ii",[req.params.id]);
+      if(!items.rowCount){await db.query("rollback");return res.status(409).json({error:"Request has no valid inventory items."});}
+      if(decision==="approve"){
+        for(const item of items.rows){
+          const amount=Number(item.quantity),current=Number(item.on_hand||0);
+          await db.query("update inventory_items set quantity=$2,updated_by=$3,updated_at=now() where id=$1",[item.inventory_item_id,current-amount,req.auth.userId]);
+          await db.query("insert into inventory_movements(inventory_item_id,movement_type,quantity,unit,reference_type,reference_id,reason,actor_id) values($1,'staff_transfer',$2,$3,'stock_request',$4,$5,$6)",[item.inventory_item_id,amount,item.current_unit||item.unit,req.params.id,reason||"Approved staff stock request",req.auth.userId]);
+          await db.query("insert into activity_logs(actor_id,action,entity_type,entity_id,after_data,reason) values($1,'staff_stock_request_issued','inventory_item',$2,$3::jsonb,$4)",[req.auth.userId,item.inventory_item_id,JSON.stringify({requestId:req.params.id,quantityBefore:current,quantityAfter:current-amount,quantityIssued:amount,staffAccountId:request.rows[0].staff_account_id}),reason||"Approved staff stock request"]);
+        }
+      }
+      const status=decision==="approve"?"approved":"rejected";
+      await db.query("update stock_requests set status=$2,reviewed_by=$3,reviewed_at=now() where id=$1",[req.params.id,status,req.auth.userId]);
+      await db.query("commit");
+      res.json({ok:true,status,inventoryChanged:decision==="approve"});
+    }catch(e){await db.query("rollback");next(e);}finally{db.release();}
+  });
+
   // Public, read-only menu. Never returns internal cost or inventory data.
   r.get("/public/menu", async (_req,res,next) => {
     try {
