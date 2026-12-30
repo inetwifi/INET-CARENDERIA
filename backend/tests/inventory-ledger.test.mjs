@@ -459,7 +459,7 @@ test("Payment cannot be verified twice or when no unpaid order is returned", asy
 const publicMenuItemId = "77777777-7777-4777-8777-777777777777";
 const publicOrderId = "88888888-8888-4888-8888-888888888888";
 
-function setupPublicCheckout({ failAt = null, existingOrder = false, menuCount = 1 } = {}) {
+function setupPublicCheckout({ failAt = null, existingOrder = false, menuCount = 1, conflictInsert = false } = {}) {
   const calls = [];
   let released = false;
   const client = {
@@ -549,24 +549,17 @@ test("Public checkout item insert failure rolls back the order header", async ()
 });
 
 
-test("Public checkout resolves a concurrent idempotency conflict without duplicate items", async () => {
-  const s = setupPublicCheckout();
-  const original = s.app;
-  // Simulate a competing request winning the unique-key insert after the initial lookup.
-  const server = original.listen(0);
-  const calls = s.calls;
-  const originalQuery = null;
-  try {
-    const response = await fetch(`http://127.0.0.1:${server.address().port}/public/orders`, {
-      method: "POST", headers: { "content-type": "application/json", "idempotency-key": "checkout-idempotency-001" },
-      body: JSON.stringify({ customerName: "Test Customer", cellphone: "09171234567", fulfilmentNote: "Pick up at store",
-        items: [{ menuItemId: publicMenuItemId, quantity: 2 }] })
-    });
-    assert.equal(response.status, 201);
-  } finally {
-    await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
-  }
+test("Public checkout resolves an idempotency insert conflict without duplicate items", async () => {
+  const s = setupPublicCheckout({ conflictInsert: true }), r = await submitPublicOrder(s.app);
+  assert.equal(r.status, 200);
+  assert.equal(r.body.duplicate, true);
+  assert.equal(r.body.order.order_no, "ORD-EXISTING");
+  assert.equal(s.calls.filter(x => x.sql.startsWith("insert into customer_orders(")).length, 1);
+  assert.equal(s.calls.some(x => x.sql.startsWith("insert into customer_order_items(")), false);
+  assert.equal(s.calls.filter(x => x.sql === "commit").length, 1);
+  assert.equal(s.released(), true);
 });
+
 test("Public checkout rejects malformed customer details before database access", async () => {
   const s = setupPublicCheckout(), r = await submitPublicOrder(s.app, { cellphone: "bad-number" });
   assert.equal(r.status, 400);
