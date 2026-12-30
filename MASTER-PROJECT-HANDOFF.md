@@ -312,3 +312,13 @@ No production database migration, live deployment, business-record update, or br
 - Customer orders still write to local `db.customerOrders`; cross-device Admin visibility is not implemented. IndexedDB outbox has no complete sender/retry/acknowledgement pipeline. Staff purchase endpoints are not wired into the Staff/Admin pages.
 
 - Latest confirmed validation: GitHub Actions run #27, `npm run check` passed and `npm test` passed 6/6 (0 failed).
+
+
+## Approved dashboard redesign — 2026-12-30
+- Owner approved the new INET CARENDERIA POS V3 Admin dashboard preview.
+- Applied the redesign in `index.html` on `repair/integration-audit-fixes`: forest-green brand header, cream/white cards, four-column compact mobile module grid, refreshed KPI cards, and updated lower dashboard panels.
+- Preserved the existing dashboard element IDs and render bindings (`today`, `clock`, sales/items/pending/low-stock metrics, recent requests, top menu, backup status) so existing render logic remains connected.
+- Preserved separate Customer storefront section and existing role-based Admin/Staff/Customer navigation and visibility markers. This is UI-level behavior only; it is not a substitute for server-side authorization.
+- Added `backend/tests/dashboard-contract.test.mjs` to check required dashboard bindings, the approved module set, Admin/Staff visibility markers, and Customer storefront separation. Updated the validation workflow to run when `index.html` changes and included the new test syntax in `npm run check`.
+- Source audit confirms the dashboard markup and expected role markers are present. Browser/mobile visual acceptance and live Admin/Staff login tests have NOT yet been performed. The latest dashboard-specific GitHub Actions result must be checked before treating the change as CI-verified.
+- No production deploy, PR merge, database migration, or business data modification was performed.
