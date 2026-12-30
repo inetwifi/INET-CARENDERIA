@@ -473,6 +473,8 @@ function setupPublicCheckout({ failAt = null, existingOrder = false, menuCount =
         idempotencyLookups += 1;
         return conflictInsert && idempotencyLookups > 1 ? { rowCount: 1, rows: [{ id: publicOrderId, order_no: "ORD-EXISTING", status: "pending", payment_status: "unpaid", total: "100.00", customer_name: "Test Customer", cellphone: "09171234567", fulfilment_note: "Pick up at store" }] } : { rowCount: 0, rows: [] };
       }
+      if (normalized.startsWith("select id,order_no,status,payment_status,total from customer_orders where idempotency_key="))
+        return conflictInsert ? { rowCount: 1, rows: [{ id: publicOrderId, order_no: "ORD-EXISTING", status: "pending", payment_status: "unpaid", total: "100.00" }] } : { rowCount: 0, rows: [] };
       if (normalized.startsWith("select menu_item_id,quantity from customer_order_items"))
         return { rowCount: 1, rows: [{ menu_item_id: publicMenuItemId, quantity: 2 }] };
       if (normalized.startsWith("select id,name,selling_price from menu_items"))
