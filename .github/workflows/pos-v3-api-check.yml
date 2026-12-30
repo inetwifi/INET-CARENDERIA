@@ -56,6 +56,8 @@ jobs:
           grep -q 'Origin not allowed' backend/server.mjs
           grep -Fq 'Authorization,Content-Type,Idempotency-Key,X-Admin-PIN-Session' backend/server.mjs
           grep -q 'express.json({ limit: "256kb"' backend/server.mjs
+          grep -q 'const ready = database === "connected" && authentication === "configured"' backend/server.mjs
+          grep -q 'res.status(ready ? 200 : 503)' backend/server.mjs
 
   migration-test:
     runs-on: ubuntu-latest
