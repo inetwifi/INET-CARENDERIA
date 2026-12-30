@@ -28015,6 +28015,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   var pendingOwnerPassword = "";
   var adminPinSession = "";
   var adminPinNeedsEnrollment = false;
+  var ownerPinRecoveryToken = "";
   var el = (id) => document.getElementById(id);
   var say = (value) => {
     const node3 = el("adminAuthMessage");
@@ -28468,6 +28469,83 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       say("Password updated successfully. Sign in using your new password.");
     } catch (error62) {
       say(error62.message || "Password reset failed.");
+    } finally {
+      busy = false;
+      if (button) button.disabled = false;
+    }
+  };
+  window.inetRequestOwnerPinRecovery = async () => {
+    if (busy) return;
+    busy = true;
+    const button = el("ownerPinRecoverySendButton");
+    if (button) button.disabled = true;
+    try {
+      el("ownerPinRecoveryPanel").hidden = false;
+      say("Sending a PIN recovery code to the verified Owner email...");
+      const result = await authClient.emailOtp.requestPasswordReset({ email: OWNER_EMAIL });
+      if (result?.error) throw new Error(result.error.message || "Unable to send recovery code.");
+      el("ownerPinRecoveryOtpPanel").hidden = false;
+      say("PIN recovery code sent. Check the Owner email inbox and spam folder.");
+    } catch (error62) {
+      say(error62.message || "PIN recovery request failed.");
+    } finally {
+      busy = false;
+      if (button) button.disabled = false;
+    }
+  };
+  window.inetVerifyOwnerPinRecoveryOtp = async () => {
+    if (busy) return;
+    busy = true;
+    const button = el("ownerPinRecoveryVerifyButton");
+    if (button) button.disabled = true;
+    try {
+      const otp = String(el("ownerPinRecoveryOtp").value || "").trim();
+      if (!/^\d{6}$/.test(otp)) throw new Error("Enter the six-digit code from the Owner email.");
+      say("Verifying Owner email code...");
+      const response = await fetch(API_BASE_URL + "/auth/admin-pin/recovery/verify", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "omit", body: JSON.stringify({ otp }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || data.ok !== true || !data.recoveryToken) throw new Error(data.error || "PIN recovery verification failed.");
+      ownerPinRecoveryToken = data.recoveryToken;
+      el("ownerPinRecoveryOtp").value = "";
+      el("ownerPinRecoveryOtpPanel").hidden = true;
+      el("ownerPinRecoveryResetPanel").hidden = false;
+      say("Email verified. Enter your new six-digit Admin PIN.");
+    } catch (error62) {
+      say(error62.message || "PIN recovery verification failed.");
+    } finally {
+      busy = false;
+      if (button) button.disabled = false;
+    }
+  };
+  window.inetResetOwnerPin = async () => {
+    if (busy) return;
+    busy = true;
+    const button = el("ownerPinRecoveryResetButton");
+    if (button) button.disabled = true;
+    try {
+      const pin = String(el("ownerPinRecoveryNewPin").value || "");
+      const confirm = String(el("ownerPinRecoveryConfirmPin").value || "");
+      if (!ownerPinRecoveryToken) throw new Error("Verify the email code again to continue.");
+      if (!/^\d{6}$/.test(pin)) throw new Error("New PIN must contain exactly six digits.");
+      if (pin !== confirm) throw new Error("PIN entries do not match.");
+      say("Updating Owner PIN and revoking previous Admin PIN sessions...");
+      const response = await fetch(API_BASE_URL + "/auth/admin-pin/recovery/reset", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "omit", body: JSON.stringify({ recoveryToken: ownerPinRecoveryToken, pin }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || data.ok !== true) throw new Error(data.error || "Admin PIN reset failed.");
+      ownerPinRecoveryToken = "";
+      adminPinSession = "";
+      el("ownerPinRecoveryNewPin").value = "";
+      el("ownerPinRecoveryConfirmPin").value = "";
+      el("ownerPinRecoveryPanel").hidden = true;
+      el("ownerPinRecoveryResetPanel").hidden = true;
+      try {
+        await authClient.signOut();
+      } catch {
+      }
+      clearAdminPortal();
+      say("Admin PIN reset successfully. Sign in again using your Owner password and new PIN.");
+    } catch (error62) {
+      say(error62.message || "Admin PIN reset failed.");
     } finally {
       busy = false;
       if (button) button.disabled = false;
