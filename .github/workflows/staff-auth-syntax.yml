@@ -32,11 +32,11 @@ jobs:
         run: |
           node --check backend/staff-auth-router.mjs
           node --check backend/admin-pin-router.mjs
+          node --check staff-auth-client.js
+          node --check admin-auth-client.js
           cd backend
           npm install --no-save express express-rate-limit
           npm test
-          node --check staff-auth-client.js
-          node --check admin-auth-client.js
           grep -Fq 'if (!/^\d{6}$/.test(pin))' admin-auth-client.js
           grep -Fq 'const pinChallengeLimit = rateLimit' backend/admin-pin-router.mjs
           grep -Fq 'Cache-Control", "no-store, max-age=0' backend/admin-pin-router.mjs
