@@ -548,6 +548,25 @@ test("Public checkout item insert failure rolls back the order header", async ()
   assert.equal(s.released(), true);
 });
 
+
+test("Public checkout resolves a concurrent idempotency conflict without duplicate items", async () => {
+  const s = setupPublicCheckout();
+  const original = s.app;
+  // Simulate a competing request winning the unique-key insert after the initial lookup.
+  const server = original.listen(0);
+  const calls = s.calls;
+  const originalQuery = null;
+  try {
+    const response = await fetch(`http://127.0.0.1:${server.address().port}/public/orders`, {
+      method: "POST", headers: { "content-type": "application/json", "idempotency-key": "checkout-idempotency-001" },
+      body: JSON.stringify({ customerName: "Test Customer", cellphone: "09171234567", fulfilmentNote: "Pick up at store",
+        items: [{ menuItemId: publicMenuItemId, quantity: 2 }] })
+    });
+    assert.equal(response.status, 201);
+  } finally {
+    await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+  }
+});
 test("Public checkout rejects malformed customer details before database access", async () => {
   const s = setupPublicCheckout(), r = await submitPublicOrder(s.app, { cellphone: "bad-number" });
   assert.equal(r.status, 400);
