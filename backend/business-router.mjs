@@ -73,7 +73,7 @@ export function createBusinessRouter({ pool, authenticate, requireAdmin, require
   r.get("/staff/stock-requests", requireStaffSession(pool), async(req,res,next)=>{
     try{
       const q=await pool.query(`select sr.id,sr.request_no,sr.status,sr.notes,sr.created_at,sr.reviewed_at,
-        coalesce(json_agg(json_build_object('id',ri.id,'inventoryItemId',ri.inventory_item_id,'name',ri.item_name_snapshot,'quantity',ri.quantity,'unit',ri.unit)) filter(where ri.id is not null),'[]') items
+        coalesce(json_agg(json_build_object('id',ri.id,'inventoryItemId',ri.inventory_item_id,'name',ri.item_name_snapshot,'quantity',ri.quantity,'unit',ri.unit,'acceptedQuantity',(select rr.accepted_quantity from stock_request_reviews rr where rr.request_item_id=ri.id order by rr.reviewed_at desc,rr.id desc limit 1),'transferred',exists(select 1 from stock_request_transfers t where t.request_item_id=ri.id))) filter(where ri.id is not null),'[]') items
         from stock_requests sr left join stock_request_items ri on ri.request_id=sr.id
         where sr.staff_account_id=$1 group by sr.id order by sr.created_at desc limit 100`,[req.staff.id]);
       res.json({requests:q.rows});
