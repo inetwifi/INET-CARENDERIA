@@ -1,7 +1,7 @@
 import express from "express";
 import crypto from "node:crypto";
 import { promisify } from "node:util";
-import rateLimit from "express-rate-limit";
+import { rateLimit } from "express-rate-limit";
 
 const scrypt = promisify(crypto.scrypt);
 const norm = v => String(v || "").trim().normalize("NFKC").replace(/\s+/g, " ").toLowerCase();

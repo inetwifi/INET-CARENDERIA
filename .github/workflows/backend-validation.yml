@@ -1,0 +1,32 @@
+name: INET CARENDERIA backend validation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - "index.html"
+      - "render.yaml"
+      - ".github/workflows/backend-validation.yml"
+  push:
+    branches: ["repair/integration-audit-fixes"]
+    paths:
+      - "backend/**"
+      - "index.html"
+      - "render.yaml"
+      - ".github/workflows/backend-validation.yml"
+
+jobs:
+  backend-check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npm run check
+      - run: npm test

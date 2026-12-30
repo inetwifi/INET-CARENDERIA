@@ -264,3 +264,61 @@ The user previously accepted this direction: **private GitHub repository + Rende
 
 ### One-paste instruction for tomorrow
 `CONTINUE INET CARENDERIA FROM THE END-OF-SESSION RESUME CHECKPOINT IN MASTER-PROJECT-HANDOFF.md. First inspect the latest GitHub main branch and Render service state. The selected hosting direction is private GitHub repo + Render app server + separate PostgreSQL. Do not use Floot, do not restart from zero, do not redesign the approved dashboard, and do not claim authentication/recovery is implemented. The latest completed work is the verified AUTH-RECOVERY-IMPLEMENTATION.md blueprint. Continue by inspecting/connecting the repo to Render, then build the secure backend and server-enforced Owner/Admin/Staff authentication. Preserve all products, inventory, sales, income, expenses, orders, photos, and history; credential/PIN resets must never alter business data.`
+
+
+## 12. Repair branch status — 2026-12-30
+
+**Working branch:** `repair/integration-audit-fixes`  
+**Review PR:** https://github.com/inetwifi/INET-CARENDERIA/pull/14  
+**Status:** Repair in progress; do not merge or deploy until validation and owner review are complete.
+
+### Changes currently staged on the repair branch
+- Added the Node API entry point, Staff purchase-order router, and additive Staff/purchasing schema migration from the feature branch for controlled review.
+- Added backend package scripts and a Node 22 GitHub Actions syntax-validation workflow.
+- Corrected the `express-rate-limit` named import in the API and Staff auth router.
+- Removed `cost_price` from the Staff Master List API response; Staff should not receive inventory price/cost fields.
+- Added receipt-batch idempotency so retrying the same receipt submission does not apply inventory increases twice.
+- Added a remaining-quantity check to prevent a receipt from exceeding the approved/requested quantity.
+- Changed the Render Blueprint to require owner-supplied Neon Auth base/JWKS URLs instead of embedding an unverified project endpoint.
+
+### Verification status and blockers
+- GitHub Actions backend validation was queued at the last check; a passing result has not yet been confirmed.
+- The backend migration has NOT been applied to the shared/production database.
+- The live Render service has NOT been redeployed or reconfigured.
+- The Staff purchase-order frontend is not yet connected to these API endpoints.
+- Customer orders remain browser-local; central order submission and cross-device visibility are not implemented.
+- The IndexedDB outbox remains unconnected to a sync processor/API; offline queued records are not yet centrally synchronized.
+- Admin/Staff/Customer end-to-end authorization, POS, inventory, reports, restore, and mobile acceptance tests remain outstanding.
+- Confirm the Neon Auth endpoints and DATABASE_URL belong to the intended INET CARENDERIA database before any deployment or migration. Do not reuse another INET project database.
+
+### Data safety
+No production database migration, live deployment, business-record update, or branch merge has been performed as part of this repair work. Keep the approved dashboard design and existing business data intact.
+
+
+### Additional validation work
+- Added Node built-in HTTP contract tests for Staff route authentication, Admin route authorization, and invalid Staff activation input.
+- GitHub Actions run #9 is currently in progress. It is configured to run syntax checks and `npm test`; results must be confirmed before calling this validation complete.
+- These contract tests do not validate the real database schema, full application UI, or production flows.
+
+### Stock-request approval safety correction — 2026-12-30
+- Updated legacy `decideOrder()`: Admin approval/rejection now changes only request status and audit metadata; approval no longer increments on-hand inventory.
+- Reason: an approved request is not proof that goods physically arrived. Inventory quantity must change only through a verified stock-receiving workflow.
+- This frontend correction is not a security boundary: existing legacy stock request reads/writes remain local-browser functionality and must be migrated behind authenticated backend routes before production.
+- Browser regression/E2E verification remains outstanding.
+
+### Additional regression coverage in progress — 2026-12-30
+- Added a regression test asserting that the legacy Admin stock-request approval handler changes request status but does not increment on-hand quantity.
+- GitHub Actions run #27 completed successfully on commit `8aa2744bd391736363c98c940d8d288a17db8368`; all 6 tests passed, including this inventory-approval regression test.
+- Customer orders still write to local `db.customerOrders`; cross-device Admin visibility is not implemented. IndexedDB outbox has no complete sender/retry/acknowledgement pipeline. Staff purchase endpoints are not wired into the Staff/Admin pages.
+
+- Latest confirmed validation: GitHub Actions run #27, `npm run check` passed and `npm test` passed 6/6 (0 failed).
+
+
+## Approved dashboard redesign — 2026-12-30
+- Owner approved the new INET CARENDERIA POS V3 Admin dashboard preview.
+- Applied the redesign in `index.html` on `repair/integration-audit-fixes`: forest-green brand header, cream/white cards, four-column compact mobile module grid, refreshed KPI cards, and updated lower dashboard panels.
+- Preserved the existing dashboard element IDs and render bindings (`today`, `clock`, sales/items/pending/low-stock metrics, recent requests, top menu, backup status) so existing render logic remains connected.
+- Preserved separate Customer storefront section and existing role-based Admin/Staff/Customer navigation and visibility markers. This is UI-level behavior only; it is not a substitute for server-side authorization.
+- Added `backend/tests/dashboard-contract.test.mjs` to check required dashboard bindings, the approved module set, Admin/Staff visibility markers, and Customer storefront separation. Updated the validation workflow to run when `index.html` changes and included the new test syntax in `npm run check`.
+- Source audit confirms the dashboard markup and expected role markers are present. Browser/mobile visual acceptance and live Admin/Staff login tests have NOT yet been performed. The latest dashboard-specific GitHub Actions result must be checked before treating the change as CI-verified.
+- No production deploy, PR merge, database migration, or business data modification was performed.
