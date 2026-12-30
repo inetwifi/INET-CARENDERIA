@@ -5,7 +5,7 @@ import { promisify } from "node:util";
 const scrypt = promisify(crypto.scrypt);
 const digest = value => crypto.createHash("sha256").update(value).digest("hex");
 const randomToken = () => crypto.randomBytes(32).toString("base64url");
-const validPin = value => /^\\d{6}$/.test(String(value || ""));
+const validPin = value => /^\d{6}$/.test(String(value || ""));
 async function hashPin(pin) {
   const salt = crypto.randomBytes(16);
   const key = await scrypt(pin, salt, 64);
