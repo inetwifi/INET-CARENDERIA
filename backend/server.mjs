@@ -3,9 +3,11 @@ import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import pg from "pg";
 import { createRemoteJWKSet, jwtVerify } from "jose";
+import { createAuthClient } from "@neon/auth";
 import { createStaffAuthRouter } from "./staff-auth-router.mjs";
 import { createBusinessRouter } from "./business-router.mjs";
 import { createAdminPinRouter, verifyAdminPinSession } from "./admin-pin-router.mjs";
+import { createAdminPinRecoveryRouter } from "./admin-pin-recovery-router.mjs";
 
 const { Pool } = pg;
 const app = express();
@@ -35,6 +37,7 @@ app.use("/", rateLimit({ windowMs: 15 * 60 * 1000, limit: 300, standardHeaders: 
 
 const databaseUrl = process.env.DATABASE_URL;
 const authBaseUrl = process.env.NEON_AUTH_BASE_URL;
+const recoveryAuthClient = authBaseUrl ? createAuthClient(authBaseUrl, { fetchOptions: { headers: { Origin: process.env.NEON_AUTH_ORIGIN || "https://inetwifi.github.io" } } }) : null;
 const jwksUrl = process.env.NEON_AUTH_JWKS_URL;
 const pool = databaseUrl ? new Pool({
   connectionString: databaseUrl,
@@ -163,6 +166,20 @@ app.post("/auth/bootstrap-owner", ownerBootstrapLimit, async (req, res, next) =>
     } finally { client.release(); }
   } catch (error) { next(error); }
 });
+app.use("/", createAdminPinRecoveryRouter({
+  pool,
+  ownerEmail: OWNER_EMAIL,
+  pepper: process.env.PIN_RECOVERY_PEPPER,
+  verifyOtp: async (email, otp) => {
+    if (!recoveryAuthClient) throw new Error("Neon Auth recovery client is not configured.");
+    const result = await recoveryAuthClient.emailOtp.checkVerificationOtp({
+      email, otp, type: "forget-password"
+    });
+    if (result?.error) throw result.error;
+    return Boolean(result?.data?.success);
+  }
+}));
+
 app.use("/", createAdminPinRouter({ pool, authenticate }));
 app.use("/", createStaffAuthRouter({ pool, requireAdmin }));
 app.use("/", createBusinessRouter({ pool, authenticate, requireAdmin, requireOwner }));
