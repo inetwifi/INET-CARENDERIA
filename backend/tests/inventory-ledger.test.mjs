@@ -202,3 +202,123 @@ test("POS audit insert failure rolls back sale and sale items", async () => {
   assert.ok(s.calls.some(x => x.sql.startsWith("insert into sale_items(")));
   assert.equal(s.released(), true);
 });
+
+
+const stockRequestId = "55555555-5555-4555-8555-555555555555";
+
+function setupStockRequestRouter({ mode = "submit", failAt = null, onHand = 12, status = "pending" } = {}) {
+  const calls = [];
+  let released = false;
+  const client = {
+    async query(sql, params = []) {
+      const normalized = String(sql).replace(/\\s+/g, " ").trim();
+      calls.push({ sql: normalized, params });
+      if (failAt && normalized.startsWith(failAt)) throw new Error("simulated database failure");
+      if (normalized.startsWith("select id,name,unit from inventory_items"))
+        return { rowCount: 1, rows: [{ id: itemId, name: "Rice", unit: "kg" }] };
+      if (normalized.startsWith("insert into stock_requests("))
+        return { rowCount: 1, rows: [{ id: stockRequestId, request_no: 12, status: "pending", created_at: "2026-12-30T00:00:00Z" }] };
+      if (normalized.startsWith("select id,status,staff_account_id from stock_requests"))
+        return { rowCount: 1, rows: [{ id: stockRequestId, status, staff_account_id: actorId }] };
+      if (normalized.startsWith("select ri.inventory_item_id"))
+        return { rowCount: 1, rows: [{ inventory_item_id: itemId, item_name_snapshot: "Rice", quantity: "5", unit: "kg", on_hand: String(onHand), current_unit: "kg" }] };
+      return { rowCount: 1, rows: [] };
+    },
+    release() { released = true; }
+  };
+  const pool = {
+    connect: async () => client,
+    async query(sql) {
+      if (String(sql).startsWith("select s.id,s.registered_name from staff_auth_sessions"))
+        return { rowCount: 1, rows: [{ id: actorId, registered_name: "Test Staff" }] };
+      throw new Error("Unexpected pool query: " + sql);
+    }
+  };
+  const app = express();
+  app.use(express.json());
+  app.use(createBusinessRouter({
+    pool,
+    authenticate: (_req, _res, next) => next(),
+    requireAdmin: (req, _res, next) => { req.auth = { userId: actorId, role: "admin" }; next(); },
+    requireOwner: (_req, _res, next) => next()
+  }));
+  app.use((error, _req, res, _next) => res.status(500).json({ error: error.message }));
+  return { app, calls, released: () => released };
+}
+
+async function postStockRequest(app) {
+  const server = app.listen(0);
+  try {
+    const response = await fetch(`http://127.0.0.1:${server.address().port}/staff/stock-requests`, {
+      method: "POST", headers: { "content-type": "application/json", authorization: "Bearer test-session-token" },
+      body: JSON.stringify({ notes: "Need rice", items: [{ inventoryItemId: itemId, quantity: 5 }] })
+    });
+    return { status: response.status, body: await response.json() };
+  } finally {
+    await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+  }
+}
+
+async function reviewStockRequest(app, decision = "approve") {
+  const server = app.listen(0);
+  try {
+    const response = await fetch(`http://127.0.0.1:${server.address().port}/admin/stock-requests/${stockRequestId}/review`, {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ decision, reason: "Approved stock transfer" })
+    });
+    return { status: response.status, body: await response.json() };
+  } finally {
+    await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+  }
+}
+
+test("Staff stock request commits request and items without changing inventory", async () => {
+  const s = setupStockRequestRouter(), r = await postStockRequest(s.app);
+  assert.equal(r.status, 201);
+  assert.equal(s.calls.filter(x => x.sql === "begin").length, 1);
+  assert.equal(s.calls.filter(x => x.sql === "commit").length, 1);
+  assert.ok(s.calls.some(x => x.sql.startsWith("insert into stock_requests(")));
+  assert.ok(s.calls.some(x => x.sql.startsWith("insert into stock_request_items(")));
+  assert.equal(s.calls.some(x => x.sql.startsWith("update inventory_items")), false);
+  assert.equal(s.released(), true);
+});
+
+test("Admin approval atomically deducts stock and writes transfer ledger and audit", async () => {
+  const s = setupStockRequestRouter({ mode: "review" }), r = await reviewStockRequest(s.app);
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.body, { ok: true, status: "approved", inventoryChanged: true });
+  assert.equal(s.calls.filter(x => x.sql === "begin").length, 1);
+  assert.equal(s.calls.filter(x => x.sql === "commit").length, 1);
+  assert.ok(s.calls.some(x => x.sql.startsWith("update inventory_items")));
+  assert.ok(s.calls.some(x => x.sql.startsWith("insert into inventory_movements")));
+  assert.ok(s.calls.some(x => x.sql.startsWith("insert into activity_logs")));
+  assert.ok(s.calls.some(x => x.sql.startsWith("update stock_requests set status")));
+  assert.equal(s.released(), true);
+});
+
+test("Admin approval with insufficient stock makes no inventory changes", async () => {
+  const s = setupStockRequestRouter({ mode: "review", onHand: 3 }), r = await reviewStockRequest(s.app);
+  assert.equal(r.status, 409);
+  assert.equal(s.calls.filter(x => x.sql === "rollback").length, 1);
+  assert.equal(s.calls.some(x => x.sql.startsWith("update inventory_items")), false);
+  assert.equal(s.calls.some(x => x.sql.startsWith("update stock_requests set status")), false);
+  assert.equal(s.released(), true);
+});
+
+test("Admin approval ledger failure rolls back inventory and request status", async () => {
+  const s = setupStockRequestRouter({ mode: "review", failAt: "insert into inventory_movements" }), r = await reviewStockRequest(s.app);
+  assert.equal(r.status, 500);
+  assert.equal(s.calls.filter(x => x.sql === "rollback").length, 1);
+  assert.equal(s.calls.filter(x => x.sql === "commit").length, 0);
+  assert.ok(s.calls.some(x => x.sql.startsWith("update inventory_items")));
+  assert.equal(s.calls.some(x => x.sql.startsWith("update stock_requests set status")), false);
+  assert.equal(s.released(), true);
+});
+
+test("Admin cannot review an already-reviewed stock request twice", async () => {
+  const s = setupStockRequestRouter({ mode: "review", status: "approved" }), r = await reviewStockRequest(s.app);
+  assert.equal(r.status, 409);
+  assert.equal(s.calls.filter(x => x.sql === "rollback").length, 1);
+  assert.equal(s.calls.some(x => x.sql.startsWith("update inventory_items")), false);
+  assert.equal(s.released(), true);
+});
