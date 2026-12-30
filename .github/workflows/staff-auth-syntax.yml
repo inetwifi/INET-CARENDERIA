@@ -35,6 +35,8 @@ jobs:
           node --check admin-auth-client.js
           grep -Fq 'if (!/^\d{6}$/.test(pin))' admin-auth-client.js
           grep -Fq 'const pinChallengeLimit = rateLimit' backend/admin-pin-router.mjs
+          grep -Fq 'Cache-Control", "no-store, max-age=0' backend/admin-pin-router.mjs
+          grep -Fq 'Referrer-Policy", "no-referrer' backend/admin-pin-router.mjs
           grep -Fq "delete from admin_pin_challenges where user_id=\$1" backend/admin-pin-router.mjs
           grep -Fq "delete from admin_pin_sessions where user_id=\$1" backend/admin-pin-router.mjs
       - name: Check inline JavaScript in index.html
