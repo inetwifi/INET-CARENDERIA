@@ -28014,6 +28014,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   var lastOneTimeCode = "";
   var pendingOwnerPassword = "";
   var adminPinSession = "";
+  var adminPinNeedsEnrollment = false;
   var el = (id) => document.getElementById(id);
   var say = (value) => {
     const node3 = el("adminAuthMessage");
@@ -28074,27 +28075,83 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     if (!response.ok) throw new Error(data.error || "Admin PIN verification failed.");
     return data;
   }
-  async function verifyOrEnrollAdminPin() {
+  async function beginAdminPinFlow() {
+    const session = await authClient.getSession();
+    const token = session.data?.session?.token;
     const statusResponse = await fetch(API_BASE_URL + "/auth/admin-pin/status", {
-      headers: { Authorization: "Bearer " + (await authClient.getSession()).data?.session?.token },
+      headers: { Authorization: "Bearer " + token },
       credentials: "omit"
     });
     const status = await statusResponse.json().catch(() => ({}));
     if (!statusResponse.ok) throw new Error(status.error || "Unable to check Admin PIN status.");
-    if (!status.enrolled) {
-      const pin2 = window.prompt("FIRST-TIME ADMIN PIN SETUP\\nCreate a six-digit PIN:");
-      if (!pin2) throw new Error("PIN setup is required before opening the Admin Dashboard.");
-      const confirm = window.prompt("Confirm your new six-digit Admin PIN:");
-      if (pin2 !== confirm) throw new Error("PIN entries do not match.");
-      await adminPinRequest("/auth/admin-pin/enroll", { pin: pin2 });
-    }
-    const pin = window.prompt("ADMIN SECURITY\\nEnter your six-digit PIN:");
-    if (!pin) throw new Error("Admin PIN verification is required.");
-    const challenge = await adminPinRequest("/auth/admin-pin/challenge", {});
-    const verified = await adminPinRequest("/auth/admin-pin/verify", { challengeToken: challenge.challengeToken, pin });
-    adminPinSession = verified.adminPinSession;
-    return adminPinSession;
+    adminPinNeedsEnrollment = !status.enrolled;
+    const panel = el("adminPinPanel");
+    const confirm = el("adminPinConfirmWrap");
+    el("adminPinTitle").textContent = adminPinNeedsEnrollment ? "Create Admin PIN" : "Admin Security PIN";
+    el("adminPinDescription").textContent = adminPinNeedsEnrollment ? "Create a private six-digit PIN. You will use it whenever you open the Admin Dashboard." : "Enter your six-digit PIN to unlock the Admin Dashboard.";
+    el("adminPinSubmit").textContent = adminPinNeedsEnrollment ? "SAVE PIN & CONTINUE" : "VERIFY PIN";
+    confirm.hidden = !adminPinNeedsEnrollment;
+    el("adminPinInput").value = "";
+    el("adminPinConfirm").value = "";
+    el("adminPinMessage").textContent = "";
+    panel.hidden = false;
+    el("adminLoginEmail").disabled = true;
+    el("adminLoginPassword").disabled = true;
+    el("adminLoginButton").disabled = true;
+    el("adminPinInput").focus();
+    say("Password verified. Complete the Admin PIN step.");
   }
+  window.inetSubmitAdminPin = async () => {
+    const button = el("adminPinSubmit");
+    if (busy) return;
+    const pin = String(el("adminPinInput").value || "");
+    const message = el("adminPinMessage");
+    if (!/^\\d{6}$/.test(pin)) {
+      message.textContent = "Enter exactly six digits.";
+      return;
+    }
+    if (adminPinNeedsEnrollment && pin !== String(el("adminPinConfirm").value || "")) {
+      message.textContent = "PIN entries do not match.";
+      return;
+    }
+    busy = true;
+    button.disabled = true;
+    try {
+      if (adminPinNeedsEnrollment) {
+        await adminPinRequest("/auth/admin-pin/enroll", { pin });
+        adminPinNeedsEnrollment = false;
+      }
+      const challenge = await adminPinRequest("/auth/admin-pin/challenge", {});
+      const verified = await adminPinRequest("/auth/admin-pin/verify", { challengeToken: challenge.challengeToken, pin });
+      adminPinSession = verified.adminPinSession;
+      el("adminLoginPassword").value = "";
+      el("adminPinPanel").hidden = true;
+      setAdminPortal({ ...adminIdentity, adminPinSession });
+    } catch (error62) {
+      message.textContent = error62.message || "PIN verification failed.";
+      el("adminPinInput").value = "";
+      el("adminPinInput").focus();
+    } finally {
+      busy = false;
+      button.disabled = false;
+    }
+  };
+  window.inetCancelAdminPin = async () => {
+    try {
+      await authClient.signOut();
+    } catch {
+    }
+    adminPinSession = "";
+    adminIdentity = null;
+    adminPinNeedsEnrollment = false;
+    el("adminPinPanel").hidden = true;
+    el("adminLoginEmail").disabled = false;
+    el("adminLoginPassword").disabled = false;
+    el("adminLoginButton").disabled = false;
+    el("adminPinInput").value = "";
+    el("adminPinConfirm").value = "";
+    say("Sign-in cancelled. Enter your credentials to try again.");
+  };
   async function api(path, method = "GET", body) {
     const admin = await getVerifiedAdmin();
     const headers = { Authorization: "Bearer " + admin.token, "X-Admin-PIN-Session": adminPinSession || admin.adminPinSession || "" };
@@ -28184,10 +28241,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       const result = await authClient.signIn.email({ email: email3, password });
       if (result.error) throw new Error(result.error.message || "Sign-in failed.");
       const admin = await getVerifiedAdmin();
-      say("Password verified. Checking Admin PIN...");
-      await verifyOrEnrollAdminPin();
-      el("adminLoginPassword").value = "";
-      setAdminPortal({ ...admin, adminPinSession });
+      await beginAdminPinFlow();
     } catch (error62) {
       say(error62.message || "Sign-in failed.");
     } finally {
@@ -28412,8 +28466,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       const session = await authClient.getSession();
       if (session.data?.session?.token) {
         const admin = await getVerifiedAdmin();
-        await verifyOrEnrollAdminPin();
-        setAdminPortal({ ...admin, adminPinSession });
+        await beginAdminPinFlow();
       }
     } catch (error62) {
       clearAdminPortal();
