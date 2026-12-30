@@ -27,7 +27,7 @@ app.use((req, res, next) => {
     res.setHeader("Access-Control-Allow-Credentials", "false");
   }
   res.setHeader("Access-Control-Allow-Methods", "GET,POST,PATCH,DELETE,OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Authorization,Content-Type");
+  res.setHeader("Access-Control-Allow-Headers", "Authorization,Content-Type,X-Admin-PIN-Session");
   if (req.method === "OPTIONS") return res.status(204).end();
   next();
 });
@@ -75,9 +75,13 @@ async function authenticate(req, res, next) {
     return res.status(401).json({ error: "Session could not be verified." });
   }
 }
-const requireAdmin = (req, res, next) => authenticate(req, res, () => {
+const requireAdmin = (req, res, next) => authenticate(req, res, async () => {
   if (!["owner", "admin"].includes(req.auth.role)) return res.status(403).json({ error: "Owner/Admin access required." });
-  next();
+  try {
+    const pinSession = req.get("x-admin-pin-session") || "";
+    if (!(await verifyAdminPinSession(pool, req.auth.userId, pinSession))) return res.status(403).json({ error: "Verified Admin PIN session required." });
+    next();
+  } catch (error) { next(error); }
 });
 const requireOwner = (req, res, next) => authenticate(req, res, async () => {
   if (req.auth.role !== "owner") return res.status(403).json({ error: "Owner access required." });
