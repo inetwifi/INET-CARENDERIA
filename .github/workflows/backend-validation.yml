@@ -6,6 +6,7 @@ on:
     paths:
       - "backend/**"
       - "render.yaml"
+      - ".github/workflows/backend-validation.yml"
   push:
     branches: ["repair/integration-audit-fixes"]
     paths:
