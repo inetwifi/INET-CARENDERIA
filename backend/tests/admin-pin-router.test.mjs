@@ -77,7 +77,7 @@ test("PIN session revocation is atomic and writes an audit event", async () => {
   assert.deepEqual(result.body, { ok: true, revokedSessions: 2 });
   const sql = result.statements.map(x => x.sql);
   assert.equal(sql[0], "begin");
-  assert.match(sql[1], /role in \\('owner','admin'\\) and active=true for update/);
+  assert.match(sql[1], /role in \('owner','admin'\) and active=true for update/);
   assert.match(sql[2], /update admin_pin_sessions set revoked_at=now\(\)/);
   assert.match(sql[3], /insert into admin_pin_security_events/);
   assert.equal(sql[4], "commit");
