@@ -5,6 +5,7 @@ import pg from "pg";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { createStaffAuthRouter } from "./staff-auth-router.mjs";
 import { createBusinessRouter } from "./business-router.mjs";
+import { createAdminPinRouter, verifyAdminPinSession } from "./admin-pin-router.mjs";
 
 const { Pool } = pg;
 const app = express();
@@ -103,6 +104,7 @@ app.use("/", (req, res, next) => {
   if (!pool) return res.status(503).json({ error: "Database connection is not configured." });
   next();
 });
+app.use("/", createAdminPinRouter({ pool, authenticate }));
 app.use("/", createStaffAuthRouter({ pool, requireAdmin }));
 app.use("/", createBusinessRouter({ pool, authenticate, requireAdmin, requireOwner }));
 app.get("/owner/check", requireOwner, (_req, res) => res.json({ ok: true, role: "owner" }));
