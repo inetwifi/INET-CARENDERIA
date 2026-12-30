@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   lockfile:
@@ -32,6 +32,18 @@ jobs:
         run: npm ci --ignore-scripts
       - name: Run backend tests
         run: npm test
+      - name: Commit validated lockfile to candidate branch
+        working-directory: .
+        run: |
+          if git status --short -- backend/package-lock.json | grep -q .; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add backend/package-lock.json
+            git commit -m "Add validated backend npm lockfile"
+            git push
+          else
+            echo "Backend lockfile is already current."
+          fi
       - name: Upload generated lockfile for review
         uses: actions/upload-artifact@v4
         with:
