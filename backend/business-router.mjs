@@ -200,10 +200,16 @@ export function createBusinessRouter({ pool, authenticate, requireAdmin, require
         returning id,order_no,status,payment_status,total,created_at`,
         [orderNo,customer,phone,note,total.toFixed(2),key]);
       if(!order.rowCount){
-        const duplicate=await db.query("select id,order_no,status,payment_status,total from customer_orders where idempotency_key=$1",[key]);
+        const duplicate=await db.query("select id,order_no,status,payment_status,total,customer_name,cellphone,fulfilment_note from customer_orders where idempotency_key=$1",[key]);
         if(!duplicate.rowCount) throw new Error("Customer order idempotency conflict could not be resolved.");
+        const duplicateItems=await db.query("select menu_item_id,quantity from customer_order_items where order_id=$1 order by menu_item_id",[duplicate.rows[0].id]);
+        const requested=[...merged].map(([menuItemId,quantity])=>({menuItemId,quantity})).sort((a,b)=>a.menuItemId.localeCompare(b.menuItemId));
+        const stored=duplicateItems.rows.map(item=>({menuItemId:item.menu_item_id,quantity:Number(item.quantity)})).sort((a,b)=>a.menuItemId.localeCompare(b.menuItemId));
+        const sameCustomer=duplicate.rows[0].customer_name===customer&&duplicate.rows[0].cellphone===phone&&duplicate.rows[0].fulfilment_note===note;
+        const sameItems=requested.length===stored.length&&requested.every((item,index)=>item.menuItemId===stored[index].menuItemId&&item.quantity===stored[index].quantity);
+        if(!sameCustomer||!sameItems){await db.query("rollback");return res.status(409).json({error:"This checkout key is already associated with a different order."});}
         await db.query("commit");
-        return res.json({order:duplicate.rows[0],duplicate:true});
+        return res.json({order:{id:duplicate.rows[0].id,order_no:duplicate.rows[0].order_no,status:duplicate.rows[0].status,payment_status:duplicate.rows[0].payment_status,total:duplicate.rows[0].total},duplicate:true});
       }
       for(const x of items) await db.query(`insert into customer_order_items(order_id,menu_item_id,item_name_snapshot,quantity,unit_price,line_total)
         values($1,$2,$3,$4,$5,$6)`,[order.rows[0].id,x.item.id,x.item.name,x.quantity,x.item.selling_price,(x.quantity*Number(x.item.selling_price)).toFixed(2)]);
