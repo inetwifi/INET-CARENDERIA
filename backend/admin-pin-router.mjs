@@ -7,12 +7,12 @@ const scrypt = promisify(crypto.scrypt);
 const digest = value => crypto.createHash("sha256").update(value).digest("hex");
 const randomToken = () => crypto.randomBytes(32).toString("base64url");
 const validPin = value => /^\d{6}$/.test(String(value || ""));
-async function hashPin(pin) {
+export async function hashAdminPin(pin) {
   const salt = crypto.randomBytes(16);
   const key = await scrypt(pin, salt, 64);
   return "scrypt:" + salt.toString("hex") + ":" + Buffer.from(key).toString("hex");
 }
-async function verifyPin(pin, encoded) {
+export async function verifyAdminPin(pin, encoded) {
   if (!encoded || !encoded.startsWith("scrypt:")) return false;
   const [, salt, hex] = encoded.split(":");
   const expected = Buffer.from(hex || "", "hex");
@@ -67,7 +67,7 @@ export function createAdminPinRouter({ pool, authenticate }) {
       if (!user.rowCount) { await client.query("rollback"); return res.status(403).json({ error: "Owner/Admin access required." }); }
       const exists = await client.query("select 1 from admin_pin_credentials where user_id=$1", [req.auth.userId]);
       if (exists.rowCount) { await client.query("rollback"); return res.status(409).json({ error: "PIN is already enrolled. Use the separate verified recovery process to reset it." }); }
-      await client.query("insert into admin_pin_credentials(user_id,pin_hash) values($1,$2)", [req.auth.userId, await hashPin(pin)]);
+      await client.query("insert into admin_pin_credentials(user_id,pin_hash) values($1,$2)", [req.auth.userId, await hashAdminPin(pin)]);
       await client.query("insert into admin_pin_security_events(user_id,event_type) values($1,'pin_enrolled')", [req.auth.userId]);
       await client.query("commit");
       res.status(201).json({ ok: true });
@@ -113,7 +113,7 @@ export function createAdminPinRouter({ pool, authenticate }) {
         await client.query("rollback");
         return res.status(423).json({ error: "PIN temporarily locked. Try again later." });
       }
-      const valid = await verifyPin(pin, record.pin_hash);
+      const valid = await verifyAdminPin(pin, record.pin_hash);
       await client.query("update admin_pin_challenges set consumed_at=now() where id=$1", [record.challenge_id]);
       if (!valid) {
         const attempts = Number(record.failed_attempts || 0) + 1;
