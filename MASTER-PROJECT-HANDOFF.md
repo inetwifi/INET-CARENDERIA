@@ -299,3 +299,9 @@ No production database migration, live deployment, business-record update, or br
 - Added Node built-in HTTP contract tests for Staff route authentication, Admin route authorization, and invalid Staff activation input.
 - GitHub Actions run #9 is currently in progress. It is configured to run syntax checks and `npm test`; results must be confirmed before calling this validation complete.
 - These contract tests do not validate the real database schema, full application UI, or production flows.
+
+### Stock-request approval safety correction — 2026-12-30
+- Updated legacy `decideOrder()`: Admin approval/rejection now changes only request status and audit metadata; approval no longer increments on-hand inventory.
+- Reason: an approved request is not proof that goods physically arrived. Inventory quantity must change only through a verified stock-receiving workflow.
+- This frontend correction is not a security boundary: existing legacy stock request reads/writes remain local-browser functionality and must be migrated behind authenticated backend routes before production.
+- Browser regression/E2E verification remains outstanding.
