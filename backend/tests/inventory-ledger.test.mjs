@@ -255,7 +255,7 @@ async function postStockRequest(app) {
   try {
     const response = await fetch(`http://127.0.0.1:${server.address().port}/staff/stock-requests`, {
       method: "POST", headers: { "content-type": "application/json", authorization: "Bearer test-session-token" },
-      body: JSON.stringify({ notes: "Need rice", items: [{ inventoryItemId: itemId, quantity: 5 }] })
+      body: JSON.stringify({ clientRequestId: "33333333-3333-4333-8333-333333333333", notes: "Need rice", items: [{ inventoryItemId: itemId, quantity: 5 }] })
     });
     return { status: response.status, body: await response.json() };
   } finally {
@@ -290,11 +290,22 @@ test("Staff stock request commits request and items without changing inventory",
   assert.equal(s.calls.filter(x=>x.sql==="begin").length,1);
   assert.equal(s.calls.filter(x=>x.sql==="commit").length,1);
   assert.ok(s.calls.some(x=>x.sql.startsWith("insert into stock_requests(")));
+  assert.match(s.calls.find(x=>x.sql.startsWith("insert into stock_requests(")).sql,/client_request_id/);
   assert.ok(s.calls.some(x=>x.sql.startsWith("insert into stock_request_items(")));
   assert.equal(s.calls.some(x=>x.sql.startsWith("update inventory_items")),false);
   assert.equal(s.released(),true);
 });
 
+
+test("Staff stock request sync requires a stable client request ID",async()=>{
+  const s=setupStockRequestRouter(),server=s.app.listen(0);
+  try{
+    const response=await fetch(`http://127.0.0.1:${server.address().port}/staff/stock-requests`,{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer test-session-token"},body:JSON.stringify({notes:"Need rice",items:[{inventoryItemId:itemId,quantity:5}]})});
+    assert.equal(response.status,400);
+    assert.equal(s.calls.length,0);
+    assert.equal(s.released(),false);
+  }finally{await new Promise((resolve,reject)=>server.close(error=>error?reject(error):resolve()));}
+});
 test("Admin item review records accepted quantity without changing Main Inventory",async()=>{
   const s=setupStockRequestRouter({mode:"review"}),r=await reviewStockRequest(s.app);
   assert.equal(r.status,200);
