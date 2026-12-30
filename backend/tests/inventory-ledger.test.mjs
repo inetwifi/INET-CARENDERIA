@@ -461,14 +461,14 @@ const publicOrderId = "88888888-8888-4888-8888-888888888888";
 
 function setupPublicCheckout({ failAt = null, existingOrder = false, menuCount = 1, conflictInsert = false } = {}) {
   const calls = [];
-  let released = false;
+  let released = false;\n  let idempotencyLookups = 0;
   const client = {
     async query(sql, params = []) {
       const normalized = String(sql).replace(/\\s+/g, " ").trim();
       calls.push({ sql: normalized, params });
       if (failAt && normalized.startsWith(failAt)) throw new Error("simulated database failure");
       if (normalized.startsWith("select id,order_no,status,payment_status,total from customer_orders where idempotency_key="))
-        return (existingOrder || conflictInsert) ? { rowCount: 1, rows: [{ id: publicOrderId, order_no: "ORD-EXISTING", status: "pending", payment_status: "unpaid", total: "100.00" }] } : { rowCount: 0, rows: [] };
+        if (existingOrder) return { rowCount: 1, rows: [{ id: publicOrderId, order_no: "ORD-EXISTING", status: "pending", payment_status: "unpaid", total: "100.00" }] };\n        idempotencyLookups += 1;\n        return conflictInsert && idempotencyLookups > 1 ? { rowCount: 1, rows: [{ id: publicOrderId, order_no: "ORD-EXISTING", status: "pending", payment_status: "unpaid", total: "100.00" }] } : { rowCount: 0, rows: [] };
       if (normalized.startsWith("select id,name,selling_price from menu_items"))
         return { rowCount: menuCount, rows: menuCount ? [{ id: publicMenuItemId, name: "Pancit", selling_price: "50.00" }] : [] };
       if (normalized.startsWith("insert into customer_orders("))
