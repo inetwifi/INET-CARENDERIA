@@ -28,3 +28,6 @@ No production database changes, live Render deployment, production business-reco
 
 ## Additional test coverage added
 A Node built-in test suite now exercises four API boundary cases: unauthenticated Staff master-list access, unauthenticated Staff purchase submission, non-Admin access to Admin purchase orders, and malformed first-time Staff activation. GitHub Actions run #9 completed successfully, but its recorded steps ran `npm install` and `npm run check` only; it did not run `npm test`. The four contract tests are committed, but their CI execution is still unverified. The tests do not constitute full E2E or production verification.
+
+## Additional inventory-safety correction — 2026-12-30
+Updated the legacy stock-request approval handler so Admin approval no longer increments inventory quantity. Approval is authorization to procure, not proof of physical receipt; stock should change only through a confirmed receiving workflow. This is a frontend-side correction only. Legacy stock requests remain local-browser data and client-side Admin visibility is not server authorization. Browser/E2E and backend integration verification remain outstanding.
