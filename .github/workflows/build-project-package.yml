@@ -2,7 +2,7 @@ name: Build INET CARENDERIA Project ZIP
 
 on:
   push:
-    branches: [main]
+    branches: [main, cleanup/master-conflict-audit]
     paths:
       - 'CHATGPT-START-HERE.md'
       - 'MASTER-PROJECT-HANDOFF.md'
