@@ -310,21 +310,18 @@ window.inetCompleteOwnerPasswordReset=async()=>{
     say("Verifying code and updating Owner password...");
     const result=await authClient.emailOtp.resetPassword({email:OWNER_EMAIL,otp,password});
     if(result?.error)throw new Error(result.error.message||"Password reset failed.");
-    // Revoke prior privileged sessions when Neon Auth returns a post-reset session.
-    try {
-      const sessionResult = await authClient.getSession();
-      const token = sessionResult?.data?.session?.token;
-      if (token) {
-        await fetch(API_BASE_URL+"/auth/admin-pin/revoke-sessions", {
-          method: "POST",
-          headers: { Authorization: "Bearer "+token, "Content-Type": "application/json" },
-          credentials: "omit",
-          body: "{}"
-        });
-      }
-    } catch (revokeError) {
-      console.warn("Admin PIN session revocation after password reset could not be confirmed.");
-    }
+    // Require confirmation that all prior privileged PIN sessions were revoked.
+    const sessionResult = await authClient.getSession();
+    const token = sessionResult?.data?.session?.token;
+    if (!token) throw new Error("Password changed, but PIN session revocation could not be authorized. Do not use Admin access until recovery is completed.");
+    const revokeResponse = await fetch(API_BASE_URL+"/auth/admin-pin/revoke-sessions", {
+      method: "POST",
+      headers: { Authorization: "Bearer "+token, "Content-Type": "application/json" },
+      credentials: "omit",
+      body: "{}"
+    });
+    const revokeData = await revokeResponse.json().catch(()=>({}));
+    if (!revokeResponse.ok || revokeData.ok !== true) throw new Error("Password changed, but old Admin PIN sessions could not be confirmed revoked. Do not use Admin access until session revocation is completed.");
     adminPinSession = "";
     el("ownerResetOtp").value="";
     el("ownerResetPassword").value="";
