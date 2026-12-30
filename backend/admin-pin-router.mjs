@@ -135,6 +135,27 @@ export function createAdminPinRouter({ pool, authenticate }) {
     } catch (e) { await client.query("rollback"); next(e); } finally { client.release(); }
   });
 
+
+  // Password recovery must invalidate privileged PIN sessions, but must never reset the PIN or business data.
+  router.post("/auth/admin-pin/revoke-sessions", async (req, res, next) => {
+    try {
+      const user = await pool.query(
+        "select id from app_users where id=$1 and role in ('owner','admin') and active=true",
+        [req.auth.userId]
+      );
+      if (!user.rowCount) return res.status(403).json({ error: "Owner/Admin access required." });
+      const revoked = await pool.query(
+        "update admin_pin_sessions set revoked_at=now() where user_id=$1 and revoked_at is null and expires_at>now()",
+        [req.auth.userId]
+      );
+      await pool.query(
+        "insert into admin_pin_security_events(user_id,event_type,detail) values($1,'pin_session_revoked',$2::jsonb)",
+        [req.auth.userId, JSON.stringify({ reason: "password_recovery", revoked_sessions: revoked.rowCount })]
+      );
+      res.json({ ok: true, revokedSessions: revoked.rowCount });
+    } catch (e) { next(e); }
+  });
+
   router.post("/auth/admin-pin/logout", async (req, res, next) => {
     try {
       const token = String(req.body?.adminPinSession || "");
